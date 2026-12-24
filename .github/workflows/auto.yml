@@ -32,7 +32,7 @@ jobs:
           if [ -f index.html ]; then
             cp index.html client/app/src/main/assets/index.html
           else
-            printf '%s\n' '<!DOCTYPE html><html><body><h1>MiniAI</h1></body></html>' > client/app/src/main/assets/index.html
+            printf '%s\n' '<!DOCTYPE html>' '<html><head><meta charset="utf-8"><title>MiniAI</title></head>' '<body style="background:#111;color:#fff;font-family:sans-serif;text-align:center;padding:40px;">' '<h1>MiniAI</h1>' '<p>Файл index.html не найден в репозитории.</p>' '</body></html>' > client/app/src/main/assets/index.html
           fi
 
           echo "sdk.dir=$ANDROID_HOME" > client/local.properties
@@ -115,55 +115,57 @@ jobs:
             '        <category android:name="android.intent.category.LAUNCHER" />' \
             '      </intent-filter>' \
             '    </activity>' \
-            '    <provider' \
-            '      android:name="androidx.core.content.FileProvider"' \
-            '      android:authorities="${applicationId}.fileprovider"' \
-            '      android:exported="false"' \
-            '      android:grantUriPermissions="true">' \
-            '      <meta-data' \
-            '        android:name="android.support.FILE_PROVIDER_PATHS"' \
-            '        android:resource="@xml/file_paths" />' \
-            '    </provider>' \
             '  </application>' \
             '</manifest>' \
             > client/app/src/main/AndroidManifest.xml
 
           printf '%s\n' \
             '<?xml version="1.0" encoding="utf-8"?>' \
-            '<paths xmlns:android="http://schemas.android.com/apk/res/android">' \
-            '  <external-files-path name="downloads" path="Download/" />' \
-            '</paths>' \
-            > client/app/src/main/res/xml/file_paths.xml
-
-          printf '%s\n' \
-            '<?xml version="1.0" encoding="utf-8"?>' \
             '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"' \
             '  android:layout_width="match_parent"' \
             '  android:layout_height="match_parent"' \
-            '  android:orientation="vertical"' \
-            '  android:gravity="center">' \
-            '  <TextView' \
-            '    android:layout_width="wrap_content"' \
-            '    android:layout_height="wrap_content"' \
-            '    android:text="MiniAI Client" />' \
+            '  android:orientation="vertical">' \
+            '  <WebView' \
+            '    android:id="@+id/webView"' \
+            '    android:layout_width="match_parent"' \
+            '    android:layout_height="match_parent" />' \
             '</LinearLayout>' \
             > client/app/src/main/res/layout/activity_main.xml
 
           printf '%s\n' \
             'package com.miniai.app' \
             '' \
+            'import android.annotation.SuppressLint' \
             'import android.os.Bundle' \
+            'import android.webkit.WebView' \
+            'import android.webkit.WebViewClient' \
             'import androidx.appcompat.app.AppCompatActivity' \
             '' \
             'class MainActivity : AppCompatActivity() {' \
+            '    private lateinit var webView: WebView' \
+            '' \
+            '    @SuppressLint("SetJavaScriptEnabled")' \
             '    override fun onCreate(savedInstanceState: Bundle?) {' \
             '        super.onCreate(savedInstanceState)' \
             '        setContentView(R.layout.activity_main)' \
+            '        webView = findViewById(R.id.webView)' \
+            '        webView.settings.javaScriptEnabled = true' \
+            '        webView.settings.domStorageEnabled = true' \
+            '        webView.webViewClient = WebViewClient()' \
+            '        webView.loadUrl("file:///android_asset/index.html")' \
+            '    }' \
+            '' \
+            '    override fun onBackPressed() {' \
+            '        if (webView.canGoBack()) {' \
+            '            webView.goBack()' \
+            '        } else {' \
+            '            super.onBackPressed()' \
+            '        }' \
             '    }' \
             '}' \
             > client/app/src/main/java/com/miniai/app/MainActivity.kt
 
-          # --- ADMIN ---
+          # --- ADMIN (пока простая заглушка) ---
           cp client/settings.gradle admin/settings.gradle
           cp client/build.gradle admin/build.gradle
 
@@ -197,7 +199,6 @@ jobs:
           printf '%s\n' \
             '<?xml version="1.0" encoding="utf-8"?>' \
             '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' \
-            '  <uses-permission android:name="android.permission.INTERNET" />' \
             '  <application' \
             '    android:allowBackup="true"' \
             '    android:label="MiniAI Admin"' \

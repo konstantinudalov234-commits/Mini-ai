@@ -43,7 +43,7 @@ jobs:
 
           keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
 
-          # --- CLIENT ---
+          # --- CLIENT GRADLE ---
           printf '%s\n' \
             'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }' \
             'dependencyResolutionManagement {' \
@@ -137,7 +137,12 @@ jobs:
             '</paths>' \
             > client/app/src/main/res/xml/file_paths.xml
 
-          echo '...BASE64_КЛИЕНТ...' | base64 -d > client/app/src/main/java/com/miniai/app/MainActivity.kt
+          # --- CLIENT KOTLIN (base64) ---
+          echo 'ВСТАВЬ_СЮДА_СВОЙ_BASE64_КЛИЕНТ' | tr -d '\n\r ' | base64 -di > client/app/src/main/java/com/miniai/app/MainActivity.kt
+          if [ ! -s client/app/src/main/java/com/miniai/app/MainActivity.kt ]; then
+            echo "ОШИБКА: MainActivity.kt клиента пустой!"
+            exit 1
+          fi
 
           # --- ADMIN ---
           cp client/settings.gradle admin/settings.gradle
@@ -188,7 +193,12 @@ jobs:
             '</manifest>' \
             > admin/app/src/main/AndroidManifest.xml
 
-          echo '...BASE64_АДМИН...' | base64 -d > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
+          # --- ADMIN KOTLIN (base64) ---
+          echo 'ВСТАВЬ_СЮДА_СВОЙ_BASE64_АДМИН' | tr -d '\n\r ' | base64 -di > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
+          if [ ! -s admin/app/src/main/java/com/miniai/admin/MainActivity.kt ]; then
+            echo "ОШИБКА: MainActivity.kt админа пустой!"
+            exit 1
+          fi
 
           # --- BUILD ---
           cd client && gradle assembleRelease

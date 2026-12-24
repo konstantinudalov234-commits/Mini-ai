@@ -1,0 +1,380 @@
+name: Собрать всё автоматически
+on: workflow_dispatch
+
+env:
+  GITHUB_REPO: "konstantinudalov234-commits/Mini-ai"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Генерация проекта и сборка APK
+        run: |
+          mkdir -p client/app/src/main/java/com/miniai/app client/app/src/main/res/xml client/app/src/main/assets
+          mkdir -p admin/app/src/main/java/com/miniai/admin
+          cp index.html client/app/src/main/assets/index.html
+
+          keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
+
+          cat << 'EOF' > client/settings.gradle
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = "MiniAI-Client"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > client/build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.0' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          EOF
+
+          cat << EOF > client/app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+          android {
+              namespace 'com.miniai.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.miniai.app"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode ${GITHUB_RUN_NUMBER}
+                  versionName "1.${GITHUB_RUN_NUMBER}"
+              }
+              signingConfigs {
+                  release {
+                      storeFile file("release.jks")
+                      storePassword "123456"
+                      keyAlias "miniai"
+                      keyPassword "123456"
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+              buildFeatures { buildConfig true }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+              kotlinOptions { jvmTarget = '17' }
+          }
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.13.1'
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+          }
+          EOF
+
+          cat << 'EOF' > client/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+              <application android:allowBackup="true" android:label="Мини-Нейросеть" android:theme="@style/Theme.AppCompat.NoActionBar" android:usesCleartextTraffic="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+                      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+                  </provider>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > client/app/src/main/res/xml/file_paths.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths><external-files-path name="downloads" path="Download/" /></paths>
+          EOF
+          cp client/settings.gradle admin/settings.gradle
+          cp client/build.gradle admin/build.gradle
+
+          cat << 'EOF' > admin/app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+          android {
+              namespace 'com.miniai.admin'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.miniai.admin"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+              kotlinOptions { jvmTarget = '17' }
+          }
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.13.1'
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+          }
+          EOF
+
+          cat << 'EOF' > admin/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application android:label="Админка ИИ" android:theme="@style/Theme.AppCompat.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > client/app/src/main/java/com/miniai/app/MainActivity.kt
+          package com.miniai.app
+          import android.annotation.SuppressLint
+          import android.app.*
+          import android.content.*
+          import android.net.Uri
+          import android.os.*
+          import android.provider.Settings
+          import android.webkit.*
+          import android.widget.Toast
+          import androidx.activity.OnBackPressedCallback
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.*
+          import org.json.JSONObject
+          import java.io.File
+          import java.net.*
+          import kotlin.concurrent.thread
+
+          class MainActivity : AppCompatActivity() {
+              private val githubRepo = "konstantinudalov234-commits/Mini-ai"
+              private lateinit var webView: WebView
+              private var pendingApkUrl: String? = null
+              private var updateDialog: AlertDialog? = null
+              private var downloadId: Long = -1L
+
+              private val downloadReceiver = object : BroadcastReceiver() {
+                  override fun onReceive(context: Context, intent: Intent) {
+                      if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) == downloadId) installDownloadedApk()
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  webView = WebView(this).apply {
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      settings.allowFileAccess = true
+                      webViewClient = WebViewClient()
+                      webChromeClient = WebChromeClient()
+                      loadUrl("file:///android_asset/index.html")
+                  }
+                  setContentView(webView)
+                  onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                      override fun handleOnBackPressed() {
+                          if (updateDialog?.isShowing == true) return
+                          if (webView.canGoBack()) webView.goBack() else finish()
+                      }
+                  })
+                  ContextCompat.registerReceiver(this, downloadReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
+                  checkForUpdates()
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  if (pendingApkUrl != null && canInstallPackages()) {
+                      val url = pendingApkUrl!!; pendingApkUrl = null; startDownload(url)
+                  }
+              }
+
+              private fun checkForUpdates() {
+                  thread {
+                      try {
+                          val conn = (URL("https://github.com").openConnection() as HttpURLConnection).apply {
+                              setRequestProperty("Accept", "application/vnd.github.v3+json"); connectTimeout = 7000
+                          }
+                          if (conn.responseCode == 200) {
+                              val json = JSONObject(conn.inputStream.bufferedReader().readText())
+                              val remoteVersion = json.optString("tag_name", "v1").replace("v", "", true).toIntOrNull() ?: 1
+                              val message = json.optString("body", "Здравствуйте! Вы должны скачать обновление, чтобы продолжить работу.")
+                              val assets = json.optJSONArray("assets")
+                              var apkUrl: String? = null
+                              if (assets != null) {
+                                  for (i in 0 until assets.length()) {
+                                      val a = assets.getJSONObject(i)
+                                      if (a.optString("name").endsWith(".apk")) { apkUrl = a.optString("browser_download_url"); break }
+                                  }
+                              }
+                              if (remoteVersion > BuildConfig.VERSION_CODE && apkUrl != null) {
+                                  runOnUiThread { showForceUpdateDialog(message, apkUrl) }
+                              }
+                          }
+                      } catch (_: Exception) {}
+                  }
+              }
+
+              private fun showForceUpdateDialog(message: String, apkUrl: String) {
+                  if (updateDialog?.isShowing == true) return
+                  updateDialog = AlertDialog.Builder(this).setTitle("Требуется обновление").setMessage(message).setCancelable(false).setPositiveButton("Обновить", null).create()
+                  updateDialog?.show()
+                  updateDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener { btn ->
+                      if (!canInstallPackages()) {
+                          pendingApkUrl = apkUrl
+                          Toast.makeText(this, "Разрешите установку обновлений", Toast.LENGTH_LONG).show()
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                              startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                          }
+                      } else {
+                          btn.isEnabled = false; btn.text = "Скачивание..."; startDownload(apkUrl)
+                      }
+                  }
+              }
+
+              private fun canInstallPackages() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) packageManager.canRequestPackageInstalls() else true
+
+              private fun startDownload(apkUrl: String) {
+                  val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
+                  if (file.exists()) file.delete()
+                  val req = DownloadManager.Request(Uri.parse(apkUrl)).setTitle("Обновление Мини-Нейросети").setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "update.apk")
+                  downloadId = (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+              }
+
+              private fun installDownloadedApk() {
+                  val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
+                  if (!file.exists()) return
+                  val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                  startActivity(Intent(Intent.ACTION_VIEW).apply {
+                      setDataAndType(uri, "application/vnd.android.package-archive")
+                      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                  })
+              }
+              override fun onDestroy() { super.onDestroy(); unregisterReceiver(downloadReceiver) }
+          }
+          EOF
+          
+          cat << 'EOF' > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
+          package com.miniai.admin
+          import android.app.AlertDialog
+          import android.content.Context
+          import android.graphics.*
+          import android.net.Uri
+          import android.os.*
+          import android.view.Gravity
+          import android.widget.*
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AppCompatActivity
+          import org.json.JSONObject
+          import java.io.File
+          import java.net.*
+          import kotlin.concurrent.thread
+
+          class MainActivity : AppCompatActivity() {
+              private val githubRepo = "konstantinudalov234-commits/Mini-ai"
+              private var selectedUri: Uri? = null
+              private lateinit var statusText: TextView
+              private lateinit var sendBtn: Button
+
+              private val pickApk = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                  if (uri != null) { selectedUri = uri; statusText.text = "Файл выбран ✅"; sendBtn.isEnabled = true }
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                      setBackgroundColor(Color.parseColor("#0F1117")); setPadding(64, 64, 64, 64)
+                  }
+                  statusText = TextView(this).apply { text = "Выберите .apk файл"; setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER; setPadding(0,0,0,40) }
+                  val fileBtn = Button(this).apply {
+                      text = "Файл"; textSize = 18f; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#222836"))
+                      setOnClickListener { pickApk.launch(arrayOf("*/*")) }
+                  }
+                  val space = TextView(this).apply { height = 32 }
+                  sendBtn = Button(this).apply {
+                      text = "Отправить"; textSize = 18f; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#4F8CFF")); isEnabled = false
+                      setOnClickListener {
+                          val t = getSharedPreferences("p", Context.MODE_PRIVATE).getString("t", "") ?: ""
+                          if (t.isBlank()) askToken() else uploadUpdate(t)
+                      }
+                  }
+                  root.addView(statusText)
+                  root.addView(fileBtn, LinearLayout.LayoutParams(-1, -2))
+                  root.addView(space)
+                  root.addView(sendBtn, LinearLayout.LayoutParams(-1, -2))
+                  setContentView(root)
+                  if ((getSharedPreferences("p", Context.MODE_PRIVATE).getString("t", "") ?: "").isBlank()) askToken()
+              }
+
+              private fun askToken() {
+                  val input = EditText(this).apply { hint = "ghp_..." }
+                  AlertDialog.Builder(this).setTitle("Вставьте токен GitHub").setView(input).setCancelable(false)
+                      .setPositiveButton("Сохранить") { _, _ ->
+                          getSharedPreferences("p", Context.MODE_PRIVATE).edit().putString("t", input.text.toString().trim()).apply()
+                      }.show()
+              }
+
+              private fun uploadUpdate(token: String) {
+                  val uri = selectedUri ?: return
+                  sendBtn.isEnabled = false; statusText.text = "⏳ Отправка..."
+                  thread {
+                      try {
+                          val tmp = File(cacheDir, "up.apk")
+                          contentResolver.openInputStream(uri)?.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                          val info = packageManager.getPackageArchiveInfo(tmp.absolutePath, 0)
+                          val vCode = if (info != null) (if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()) else (System.currentTimeMillis()/1000)
+                          val tag = "v$vCode"
+
+                          val conn = (URL("https://github.com").openConnection() as HttpURLConnection).apply {
+                              requestMethod = "POST"; setRequestProperty("Authorization", "token $token")
+                              setRequestProperty("Accept", "application/vnd.github.v3+json"); doOutput = true
+                          }
+                          val body = JSONObject().apply {
+                              put("tag_name", tag); put("name", "Обновление $tag")
+                              put("body", "Здравствуйте! Вы должны скачать обновление ($tag), чтобы продолжить пользоваться нейросетью.")
+                          }
+                          conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                          if (conn.responseCode !in 200..299) throw Exception("Ошибка ${conn.responseCode}")
+
+                          val upUrl = JSONObject(conn.inputStream.bufferedReader().readText()).getString("upload_url").substringBefore("{")
+                          val upConn = (URL("$upUrl?name=MiniAI-$tag.apk").openConnection() as HttpURLConnection).apply {
+                              requestMethod = "POST"; setRequestProperty("Authorization", "token $token")
+                              setRequestProperty("Content-Type", "application/vnd.android.package-archive")
+                              setFixedLengthStreamingMode(tmp.length()); doOutput = true
+                          }
+                          tmp.inputStream().use { i -> upConn.outputStream().use { o -> i.copyTo(o) } }
+                          if (upConn.responseCode !in 200..299) throw Exception("Ошибка загрузки ${upConn.responseCode}")
+
+                          runOnUiThread { statusText.text = "✅ Обновление $tag отправлено всем!"; sendBtn.isEnabled = true }
+                      } catch (e: Exception) {
+                          runOnUiThread { statusText.text = "❌ ${e.message}"; sendBtn.isEnabled = true }
+                      }
+                  }
+              }
+          }
+          EOF
+
+          sed -i 's|http://android.com|http://android.com|g' client/app/src/main/AndroidManifest.xml admin/app/src/main/AndroidManifest.xml
+          sed -i 's|https://github.com|https://github.com|g' client/app/src/main/java/com/miniai/app/MainActivity.kt
+
+          cd client && gradle assembleRelease && cd ..
+          cd admin && gradle assembleDebug && cd ..
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Two-APKs-v${{ github.run_number }}
+          path: |
+            client/app/build/outputs/apk/release/*.apk
+            admin/app/build/outputs/apk/debug/*.apk
+

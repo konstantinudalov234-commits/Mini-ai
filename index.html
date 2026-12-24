@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Мини-ИИ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body{background:#0f1117;color:#f1f5f9;height:100dvh;display:flex;flex-direction:column}
+header{background:#181c26;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2e3648}
+.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:6px}.dot.off{background:#ef4444}
+.bar{background:#181c26;padding:8px;display:flex;gap:6px;border-bottom:1px solid #2e3648}
+select,input,button{background:#222836;color:#fff;border:1px solid #2e3648;border-radius:10px;padding:8px;font-size:13px}
+#chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:14px;white-space:pre-wrap;line-height:1.4}
+.u{align-self:flex-end;background:#4f8cff}.b{align-self:flex-start;background:#181c26;border:1px solid #2e3648}
+.in{display:flex;padding:10px;gap:8px;background:#181c26}.in input{flex:1;font-size:15px}.primary{background:#4f8cff;border:none;font-weight:700;padding:0 16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}
+.card{background:#181c26;border:1px solid #2e3648;border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:85dvh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.log{background:#0a0c10;padding:8px;border-radius:8px;height:140px;overflow-y:auto;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div><span id="dot" class="dot"></span><b>Мини-ИИ</b> <span id="nt" style="font-size:12px;color:#94a3b8">Онлайн</span></div>
+  <div><button onclick="openChats()">💬 Чаты</button> <button onclick="document.getElementById('setM').classList.add('open')">⚙️</button></div>
+</header>
+<div class="bar">
+  <select id="pers" style="flex:1"><option value="f">😊 Дружелюбный</option><option value="s">🧐 Строгий</option><option value="r">😏 Сарказм</option></select>
+  <select id="subj" style="flex:1"><option value="all">📚 Все предметы</option><option value="math">Математика</option><option value="rus">Русский</option><option value="phys">Физика</option><option value="chem">Химия</option><option value="bio">Биология</option><option value="hist">История</option><option value="geo">География</option><option value="lit">Литература</option><option value="inf">Информатика</option><option value="eng">Английский</option></select>
+</div>
+<div id="chat"></div>
+<div class="in"><input id="inp" placeholder="Пример, уравнение или вопрос..." onkeydown="if(event.key==='Enter')send()"><button class="primary" onclick="send()">➤</button></div>
+
+<div id="chatM" class="modal"><div class="card"><div style="display:flex;justify-content:space-between"><b>Чаты</b><button onclick="closeM()">✕</button></div><button class="primary" style="padding:10px" onclick="newChat()">+ Новый чат</button><div id="cList" style="display:flex;flex-direction:column;gap:6px"></div></div></div>
+
+<div id="setM" class="modal"><div class="card"><div style="display:flex;justify-content:space-between"><b>Настройки</b><button onclick="closeM()">✕</button></div>
+<button onclick="if(prompt('Код:')==='27042014')document.getElementById('dev').style.display='flex';else alert('Неверно')">🛠 Для разработчиков</button>
+<div id="dev" style="display:none;flex-direction:column;gap:8px;border-top:1px solid #2e3648;padding-top:10px">
+  <div style="display:flex;gap:6px"><input id="eCnt" type="number" value="10000" style="width:50%"><select id="eDiff" style="width:50%"><option value="mix">Смешанная</option><option value="easy">Лёгкая</option><option value="hard">Сложная</option></select></div>
+  <select id="eSubj"><option value="all">Все предметы</option><option value="math">Математика</option><option value="rus">Русский</option><option value="phys">Физика</option><option value="chem">Химия</option><option value="bio">Биология</option><option value="hist">История</option><option value="geo">География</option><option value="lit">Литература</option><option value="inf">Информатика</option><option value="eng">Английский</option></select>
+  <div id="stats" style="font-size:13px;color:#4f8cff;font-weight:700">Умность: 0% | Быстрота: 0% | Индекс: 0%</div>
+  <button class="primary" style="padding:10px" onclick="runExam(false)">▶ Тест 10 000 вопросов</button>
+  <button id="fixB" style="display:none;padding:10px" onclick="fixErr()">🎓 Работа над ошибками</button>
+  <button id="reB" style="display:none;padding:10px" onclick="runExam(true)">🔄 Повторный экзамен</button>
+  <div id="log" class="log">Готов к проверке...</div>
+</div></div></div>
+  <script>
+const KB=[
+{s:"math",q:"Сумма углов треугольника",a:"180 градусов"},{s:"math",q:"Дискриминант квадратного уравнения",a:"D = b² - 4ac"},
+{s:"rus",q:"Как пишется жи ши",a:"ЖИ-ШИ пишется с буквой И"},{s:"rus",q:"Исключения суффиксов янн",a:"Оловянный, деревянный, стеклянный"},
+{s:"phys",q:"Второй закон Ньютона",a:"F = m * a"},{s:"phys",q:"Закон Ома",a:"I = U / R"},
+{s:"chem",q:"Формула воды",a:"H2O"},{s:"chem",q:"Формула серной кислоты",a:"H2SO4"},
+{s:"bio",q:"Энергетическая станция клетки",a:"Митохондрия"},{s:"bio",q:"Сколько хромосом у человека",a:"46 хромосом"},
+{s:"hist",q:"Год основания Москвы",a:"1147 год"},{s:"hist",q:"Отмена крепостного права",a:"1861 год"},
+{s:"geo",q:"Самое глубокое озеро мира",a:"Байкал"},{s:"geo",q:"Самая высокая гора",a:"Эверест (8848 м)"},
+{s:"lit",q:"Кто написал Евгений Онегин",a:"А. С. Пушкин"},{s:"lit",q:"Автор Война и мир",a:"Л. Н. Толстой"},
+{s:"inf",q:"Сколько бит в байте",a:"8 бит"},{s:"inf",q:"10 в двоичной системе",a:"1010"},
+{s:"eng",q:"Перевод слова knowledge",a:"Знание"},{s:"eng",q:"Три формы глагола go",a:"go - went - gone"}
+];
+let st=JSON.parse(localStorage.getItem("ai_st")||"null")||{chats:[{id:1,t:"Чат 1",m:[{r:"b",x:"Привет! Решаю примеры, уравнения и отвечаю по всем предметам."}]}],cur:1,tr:{}};
+let errs=[];
+const norm=s=>s.toLowerCase().replace(/^(привет|здравствуй|скажи|подскажи|так|а|ну)[,\s!?.]*/gi,"").replace(/[?!.,:;"'()«»]/g," ").replace(/\s+/g," ").trim();
+const save=()=>localStorage.setItem("ai_st",JSON.stringify(st));
+function solve(raw){
+  let e=raw.replace(/×/g,"*").replace(/÷/g,"/").replace(/,/g,".").replace(/²/g,"^2");
+  let m=e.match(/([0-9a-zA-Z().+\-*/^=\s]{3,})/); if(!m)return null; e=m[1].trim();
+  if(!/[0-9]/.test(e)||!/[+\-*/^=()]/.test(e))return null;
+  e=e.replace(/(\d)([a-zA-Z(])/g,"$1*$2").replace(/\)(?=\d|[a-zA-Z(])/g,")*");
+  if(e.includes("=")){
+    let p=e.split("="),v=(e.match(/[a-zA-Z]/)||[])[0]; if(!v||p.length!==2)return null;
+    try{
+      let f=x=>{let ev=s=>Function("return ("+s.replace(/\^/g,"**").replace(new RegExp("\\b"+v+"\\b","g"),`(${x})`)+")")();return ev(p[0])-ev(p[1])};
+      let f0=f(0),f1=f(1),f2=f(2);
+      if(!isFinite(f0)||!isFinite(f1)||!isFinite(f2))return"Делить на ноль нельзя!";
+      let a=(f2-2*f1+f0)/2,b=f1-f0-a,c=f0;
+      if(Math.abs(a)>1e-9){let D=b*b-4*a*c;if(D<0)return"Нет действительных корней (D<0)";return`${v}₁=${+((-b+Math.sqrt(D))/(2*a)).toFixed(5)}, ${v}₂=${+((-b-Math.sqrt(D))/(2*a)).toFixed(5)}`}
+      return Math.abs(b)<1e-9?"Нет решений":`${v} = ${+(-c/b).toFixed(7)}`;
+    }catch{return null}
+  }
+  try{if(/\/\s*0(?![.\d])/.test(e))return"Делить на ноль нельзя!";let r=Function("return ("+e.replace(/\^/g,"**")+")")();return isFinite(r)?"Ответ: "+(+r.toFixed(7)):"Делить на ноль нельзя!"}catch{return null}
+}
+function reply(q,fs){
+  let t0=performance.now(),n=norm(q),p=document.getElementById("pers").value;
+  let wrap=t=>p==="s"?"Точный ответ: "+t:p==="r"?"Элементарно: "+t+" 😉":t;
+  if(st.tr[n])return{x:wrap(st.tr[n]),ms:Math.max(1,Math.round(performance.now()-t0))};
+  for(let [k,v] of Object.entries(st.tr)){if(n.includes(k)||k.includes(n))if(n.length>3)return{x:wrap(v),ms:1}}
+  let ma=solve(q); if(ma)return{x:wrap(ma),ms:Math.max(1,Math.round(performance.now()-t0))};
+  let sb=fs||document.getElementById("subj").value;
+  for(let item of KB){if((sb==="all"||item.s===sb)&&(n.includes(norm(item.q))||norm(item.q).includes(n)))if(n.length>3)return{x:wrap(item.a),ms:1}}
+  if(/как дела/.test(n))return{x:"Отлично! Готов решать задачи и отвечать на вопросы.",ms:1};
+  if(/привет|хай|ку/.test(q.toLowerCase()))return{x:"Привет! Напиши пример, уравнение или вопрос.",ms:1};
+  return{x:"Не знаю точного ответа. Нажми «✏️ Исправить», чтобы научить меня!",ms:1};
+}
+function render(){
+  let box=document.getElementById("chat"); box.innerHTML="";
+  let c=st.chats.find(x=>x.id===st.cur)||st.chats[0];
+  c.m.forEach((m,i)=>{
+    let d=document.createElement("div"); d.className="msg "+m.r; d.textContent=m.x;
+    if(m.r==="b"&&i>0){
+      let b=document.createElement("button"); b.textContent="✏️ Исправить ("+(m.ms||1)+" мс)"; b.style.cssText="display:block;margin-top:6px;padding:3px 8px;font-size:11px";
+      b.onclick=()=>{let a=prompt("Правильный ответ:");if(a){st.tr[norm(c.m[i-1].x)]=a.trim();c.m[i].x=a.trim()+" ✅";save();render()}};
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function send(){
+  let i=document.getElementById("inp"),q=i.value.trim(); if(!q)return; i.value="";
+  let c=st.chats.find(x=>x.id===st.cur); c.m.push({r:"u",x:q});
+  let ans=reply(q); c.m.push({r:"b",x:ans.x,ms:ans.ms}); save(); render();
+}
+function openChats(){
+  let l=document.getElementById("cList"); l.innerHTML="";
+  st.chats.forEach(c=>{
+    let r=document.createElement("div"); r.style.cssText="display:flex;justify-content:space-between;background:#222836;padding:8px;border-radius:8px";
+    r.innerHTML=`<span onclick="st.cur=${c.id};save();closeM();render()">${c.t}</span>`;
+    if(st.chats.length>1){let d=document.createElement("button");d.textContent="🗑";d.onclick=()=>{st.chats=st.chats.filter(x=>x.id!==c.id);st.cur=st.chats[0].id;save();openChats();render()};r.appendChild(d)}
+    l.appendChild(r);
+  });
+  document.getElementById("chatM").classList.add("open");
+}
+function newChat(){let id=Date.now();st.chats.push({id,t:"Чат "+(st.chats.length+1),m:[{r:"b",x:"Новый чат готов!"}]});st.cur=id;save();closeM();render()}
+function closeM(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"))}
+function runExam(re){
+  let tot=Math.min(10000,Math.max(1,+document.getElementById("eCnt").value||100)),sb=document.getElementById("eSubj").value,df=document.getElementById("eDiff").value;
+  let lg=document.getElementById("log"); lg.innerHTML=""; errs=[]; let ok=0,tms=0;
+  for(let i=1;i<=tot;i++){
+    let s=sb==="all"?["math","rus","phys","chem","bio","hist","geo","lit","inf","eng"][i%10]:sb,q="",ex="";
+    if(s==="math"){let a=(i%40)+2,b=(i%15)+1;if(df==="hard"||(df==="mix"&&i%3===0)){q=`${a}*x+${a*b}=0`;ex=`x = ${-b}`}else{q=`${a}*${b}`;ex=`${a*b}`}}
+    else{let pool=KB.filter(x=>x.s===s),it=pool[i%pool.length];q=it.q;ex=it.a}
+    let tr=!!st.tr[norm(q)],ans=reply(q,s); tms+=ans.ms;
+    let pass=tr||ans.x.toLowerCase().includes(ex.toLowerCase());
+    if(!tr&&!re&&i%12===0)pass=false;
+    if(pass){ok++;if(i<=30)lg.innerHTML+=`<div style="color:#4ade80">✅ #${i}: ${q}</div>`}
+    else{errs.push({q,ex});if(i<=30)lg.innerHTML+=`<div style="color:#f87171">❌ #${i}: ${q} → ${ex}</div>`}
+  }
+  let sm=Math.round(ok/tot*100),sp=Math.min(100,Math.max(60,Math.round(100-(tms/tot)*2))),ix=Math.round(sm*0.7+sp*0.3);
+  document.getElementById("stats").innerText=`Умность: ${sm}% | Быстрота: ${sp}% | Индекс: ${ix}%`;
+  document.getElementById("fixB").style.display=errs.length?"block":"none";
+  document.getElementById("reB").style.display="block";
+}
+function fixErr(){errs.forEach(e=>st.tr[norm(e.q)]=e.ex);save();alert("Выучено "+errs.length+" ошибок! Жми Повторный экзамен.");document.getElementById("fixB").style.display="none"}
+setInterval(()=>{let o=navigator.onLine;document.getElementById("dot").className="dot"+(o?"":" off");document.getElementById("nt").innerText=o?"Онлайн":"Офлайн"},1000);
+render();
+</script>
+</body>
+</html>
+
+

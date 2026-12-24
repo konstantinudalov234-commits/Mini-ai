@@ -26,9 +26,11 @@ jobs:
 
           mkdir -p client/app/src/main/java/com/miniai/app
           mkdir -p client/app/src/main/res/xml
+          mkdir -p client/app/src/main/res/layout
           mkdir -p client/app/src/main/assets
           mkdir -p admin/app/src/main/java/com/miniai/admin
           mkdir -p admin/app/src/main/res/xml
+          mkdir -p admin/app/src/main/res/layout
 
           if [ -f index.html ]; then
             cp index.html client/app/src/main/assets/index.html
@@ -43,7 +45,7 @@ jobs:
 
           keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
 
-          # --- CLIENT GRADLE ---
+          # --- CLIENT ---
           printf '%s\n' \
             'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }' \
             'dependencyResolutionManagement {' \
@@ -90,7 +92,6 @@ jobs:
             '      minifyEnabled false' \
             '    }' \
             '  }' \
-            '  buildFeatures { buildConfig true }' \
             '  compileOptions {' \
             '    sourceCompatibility JavaVersion.VERSION_17' \
             '    targetCompatibility JavaVersion.VERSION_17' \
@@ -137,12 +138,33 @@ jobs:
             '</paths>' \
             > client/app/src/main/res/xml/file_paths.xml
 
-          # --- CLIENT KOTLIN (base64) ---
-          echo 'ВСТАВЬ_СЮДА_СВОЙ_BASE64_КЛИЕНТ' | tr -d '\n\r ' | base64 -di > client/app/src/main/java/com/miniai/app/MainActivity.kt
-          if [ ! -s client/app/src/main/java/com/miniai/app/MainActivity.kt ]; then
-            echo "ОШИБКА: MainActivity.kt клиента пустой!"
-            exit 1
-          fi
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="utf-8"?>' \
+            '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"' \
+            '  android:layout_width="match_parent"' \
+            '  android:layout_height="match_parent"' \
+            '  android:orientation="vertical"' \
+            '  android:gravity="center">' \
+            '  <TextView' \
+            '    android:layout_width="wrap_content"' \
+            '    android:layout_height="wrap_content"' \
+            '    android:text="MiniAI Client" />' \
+            '</LinearLayout>' \
+            > client/app/src/main/res/layout/activity_main.xml
+
+          printf '%s\n' \
+            'package com.miniai.app' \
+            '' \
+            'import android.os.Bundle' \
+            'import androidx.appcompat.app.AppCompatActivity' \
+            '' \
+            'class MainActivity : AppCompatActivity() {' \
+            '    override fun onCreate(savedInstanceState: Bundle?) {' \
+            '        super.onCreate(savedInstanceState)' \
+            '        setContentView(R.layout.activity_main)' \
+            '    }' \
+            '}' \
+            > client/app/src/main/java/com/miniai/app/MainActivity.kt
 
           # --- ADMIN ---
           cp client/settings.gradle admin/settings.gradle
@@ -193,12 +215,33 @@ jobs:
             '</manifest>' \
             > admin/app/src/main/AndroidManifest.xml
 
-          # --- ADMIN KOTLIN (base64) ---
-          echo 'ВСТАВЬ_СЮДА_СВОЙ_BASE64_АДМИН' | tr -d '\n\r ' | base64 -di > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
-          if [ ! -s admin/app/src/main/java/com/miniai/admin/MainActivity.kt ]; then
-            echo "ОШИБКА: MainActivity.kt админа пустой!"
-            exit 1
-          fi
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="utf-8"?>' \
+            '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"' \
+            '  android:layout_width="match_parent"' \
+            '  android:layout_height="match_parent"' \
+            '  android:orientation="vertical"' \
+            '  android:gravity="center">' \
+            '  <TextView' \
+            '    android:layout_width="wrap_content"' \
+            '    android:layout_height="wrap_content"' \
+            '    android:text="MiniAI Admin" />' \
+            '</LinearLayout>' \
+            > admin/app/src/main/res/layout/activity_main.xml
+
+          printf '%s\n' \
+            'package com.miniai.admin' \
+            '' \
+            'import android.os.Bundle' \
+            'import androidx.appcompat.app.AppCompatActivity' \
+            '' \
+            'class MainActivity : AppCompatActivity() {' \
+            '    override fun onCreate(savedInstanceState: Bundle?) {' \
+            '        super.onCreate(savedInstanceState)' \
+            '        setContentView(R.layout.activity_main)' \
+            '    }' \
+            '}' \
+            > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
 
           # --- BUILD ---
           cd client && gradle assembleRelease

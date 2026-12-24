@@ -24,7 +24,6 @@ jobs:
           set -e
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-          # Создаем ВСЕ папки заранее
           mkdir -p client/app/src/main/java/com/miniai/app
           mkdir -p client/app/src/main/res/xml
           mkdir -p client/app/src/main/assets
@@ -458,4 +457,4 @@ jobs:
                   if (upConn.responseCode !in 200..299) throw Exception("Ошибка загрузки ${upConn.responseCode}")
                   runOnUiThread { statusText.text = "✅ Обновление $tag отправлено всем!"; sendBtn.isEnabled = true }
                 } catch (e: Exception) {
-                  runOnUiThread {
+                  runOnUiThread { statusText.text = "❌ ${e.message}"; s

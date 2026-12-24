@@ -21,8 +21,10 @@ jobs:
 
       - name: Генерация и сборка APK
         run: |
+          set -e
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
+          # Создаем ВСЕ папки заранее
           mkdir -p client/app/src/main/java/com/miniai/app
           mkdir -p client/app/src/main/res/xml
           mkdir -p client/app/src/main/assets
@@ -287,6 +289,9 @@ jobs:
           }
           EOF
 
+          cp client/settings.gradle admin/settings.gradle
+          cp client/build.gradle admin/build.gradle
+
           cat << 'EOF' > admin/app/build.gradle
           plugins {
             id 'com.android.application'
@@ -331,9 +336,6 @@ jobs:
             </application>
           </manifest>
           EOF
-
-          cp client/settings.gradle admin/settings.gradle
-          cp client/build.gradle admin/build.gradle
 
           cat << 'EOF' > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
           package com.miniai.admin
@@ -456,28 +458,4 @@ jobs:
                   if (upConn.responseCode !in 200..299) throw Exception("Ошибка загрузки ${upConn.responseCode}")
                   runOnUiThread { statusText.text = "✅ Обновление $tag отправлено всем!"; sendBtn.isEnabled = true }
                 } catch (e: Exception) {
-                  runOnUiThread { statusText.text = "❌ ${e.message}"; sendBtn.isEnabled = true }
-                }
-              }
-            }
-          }
-          EOF
-
-          python3 -c '
-          for p in ["client/app/src/main/AndroidManifest.xml", "admin/app/src/main/AndroidManifest.xml"]:
-              t = open(p).read().replace("NS_ANDROID", "http://schemas.android.com/apk/res/android")
-              open(p, "w").write(t)
-          for p in ["client/app/src/main/java/com/miniai/app/MainActivity.kt", "admin/app/src/main/java/com/miniai/admin/MainActivity.kt"]:
-              t = open(p).read().replace("API_URL_PLACEHOLDER", "https://api.github.com/repos/")
-              open(p, "w").write(t)
-          '
-
-          cd client && gradle assembleRelease && cd ..
-          cd admin && gradle assembleDebug && cd ..
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Two-APKs-v${{ github.run_number }}
-          path: |
-            client/app/build/outputs/apk/release/*.apk
-            admin/app/build/outputs/apk/debug/*.apk
+                  runOnUiThread {

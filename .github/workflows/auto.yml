@@ -17,11 +17,13 @@ jobs:
           gradle-version: '8.7'
 
       - name: Генерация и сборка APK
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -e
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-          mkdir -p client/app/src/main/java/com/miniai/app
+          mkdir -p client/app/src/main/java/com/aelionoff/app
           mkdir -p client/app/src/main/res/xml
           mkdir -p client/app/src/main/res/layout
           mkdir -p client/app/src/main/assets
@@ -32,7 +34,7 @@ jobs:
           if [ -f index.html ]; then
             cp index.html client/app/src/main/assets/index.html
           else
-            printf '%s\n' '<!DOCTYPE html>' '<html><head><meta charset="utf-8"><title>MiniAI</title></head>' '<body style="background:#111;color:#fff;font-family:sans-serif;text-align:center;padding:40px;">' '<h1>MiniAI</h1>' '<p>Файл index.html не найден в репозитории.</p>' '</body></html>' > client/app/src/main/assets/index.html
+            printf '%s\n' '<!DOCTYPE html><html><body><h1>AelionOff</h1></body></html>' > client/app/src/main/assets/index.html
           fi
 
           echo "sdk.dir=$ANDROID_HOME" > client/local.properties
@@ -40,7 +42,7 @@ jobs:
           echo "android.useAndroidX=true" > client/gradle.properties
           echo "android.useAndroidX=true" > admin/gradle.properties
 
-          keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
+          keytool -genkeypair -v -keystore client/app/release.jks -alias aelionoff -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=AelionOff, O=App, C=RU"
 
           # --- CLIENT ---
           printf '%s\n' \
@@ -49,7 +51,7 @@ jobs:
             '  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)' \
             '  repositories { google(); mavenCentral() }' \
             '}' \
-            'rootProject.name = "MiniAI"' \
+            'rootProject.name = "AelionOff"' \
             'include ":app"' \
             > client/settings.gradle
 
@@ -65,21 +67,22 @@ jobs:
             '  id "com.android.application"' \
             '  id "org.jetbrains.kotlin.android"' \
             '}' \
+            'def runNumber = (System.getenv("RUN_NUMBER") ?: "1") as Integer' \
             'android {' \
-            '  namespace "com.miniai.app"' \
+            '  namespace "com.aelionoff.app"' \
             '  compileSdk 34' \
             '  defaultConfig {' \
-            '    applicationId "com.miniai.app"' \
+            '    applicationId "com.aelionoff.app"' \
             '    minSdk 24' \
             '    targetSdk 34' \
-            '    versionCode 1' \
-            '    versionName "1.0"' \
+            '    versionCode runNumber' \
+            '    versionName "1." + runNumber' \
             '  }' \
             '  signingConfigs {' \
             '    release {' \
             '      storeFile file("release.jks")' \
             '      storePassword "123456"' \
-            '      keyAlias "miniai"' \
+            '      keyAlias "aelionoff"' \
             '      keyPassword "123456"' \
             '    }' \
             '  }' \
@@ -107,7 +110,7 @@ jobs:
             '  <uses-permission android:name="android.permission.INTERNET" />' \
             '  <application' \
             '    android:allowBackup="true"' \
-            '    android:label="MiniAI"' \
+            '    android:label="AelionOff"' \
             '    android:theme="@style/Theme.AppCompat.Light.DarkActionBar">' \
             '    <activity android:name=".MainActivity" android:exported="true">' \
             '      <intent-filter>' \
@@ -133,7 +136,7 @@ jobs:
             > client/app/src/main/res/layout/activity_main.xml
 
           printf '%s\n' \
-            'package com.miniai.app' \
+            'package com.aelionoff.app' \
             '' \
             'import android.annotation.SuppressLint' \
             'import android.os.Bundle' \
@@ -163,9 +166,9 @@ jobs:
             '        }' \
             '    }' \
             '}' \
-            > client/app/src/main/java/com/miniai/app/MainActivity.kt
+            > client/app/src/main/java/com/aelionoff/app/MainActivity.kt
 
-          # --- ADMIN (пока простая заглушка) ---
+          # --- ADMIN ---
           cp client/settings.gradle admin/settings.gradle
           cp client/build.gradle admin/build.gradle
 
@@ -251,7 +254,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Two-APKs-v${{ github.run_number }}
+          name: AelionOff-v${{ github.run_number }}
           path: |
             client/app/build/outputs/apk/release/*.apk
             admin/app/build/outputs/apk/debug/*.apk

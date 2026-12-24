@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Мини-ИИ</title>
+<title>AelionOff</title>
 <style>
   :root {
     --bg: #0F1117;
     --card: #181C26;
     --accent: #4F8CFF;
+    --accent2: #7C5CFF;
     --text: #E6EAF2;
     --muted: #8A93A6;
     --green: #22C55E;
@@ -21,99 +22,184 @@
     display: flex; flex-direction: column; height: 100vh; overflow: hidden;
   }
   header {
-    background: var(--card); padding: 10px 12px; display: flex; align-items: center;
+    background: linear-gradient(135deg, #181C26, #12151E);
+    padding: 12px 14px; display: flex; align-items: center;
     justify-content: space-between; border-bottom: 1px solid #222836; flex-shrink: 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,.4);
   }
-  .title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .title { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); display: inline-block; transition: background .3s; }
   .dot.off { background: var(--red); }
   .muted { color: var(--muted); font-size: 12px; font-weight: 400; }
   .hbtns { display: flex; gap: 6px; }
   .hbtn {
     background: #222836; border: 1px solid #2E3648; color: var(--text);
-    border-radius: 10px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    border-radius: 10px; padding: 7px 11px; font-size: 13px; cursor: pointer;
+    transition: transform .12s, background .2s;
   }
+  .hbtn:active { transform: scale(.95); background: #2A3245; }
   .filters {
-    display: flex; gap: 8px; padding: 8px 12px; background: var(--bg);
+    display: flex; gap: 8px; padding: 10px 12px; background: var(--bg);
     border-bottom: 1px solid #1E2430; flex-shrink: 0;
   }
   select {
     flex: 1; background: var(--card); color: var(--text); border: 1px solid #2E3648;
-    border-radius: 10px; padding: 8px; font-size: 13px;
+    border-radius: 10px; padding: 9px; font-size: 13px; outline: none;
   }
   #chat {
-    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    scroll-behavior: smooth;
   }
-  .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
-  .user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
-  .bot { align-self: flex-start; background: var(--card); border: 1px solid #222836; border-bottom-left-radius: 4px; }
-  .meta { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+  .msg {
+    max-width: 85%; padding: 11px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45;
+    word-wrap: break-word; animation: fadeUp .25s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .user {
+    align-self: flex-end; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border-bottom-right-radius: 4px; box-shadow: 0 4px 14px rgba(79,140,255,.3);
+  }
+  .bot {
+    align-self: flex-start; background: var(--card); border: 1px solid #222836;
+    border-bottom-left-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .meta { font-size: 11px; color: var(--muted); margin-top: 7px; display: flex; align-items: center; gap: 6px; }
   .fix {
     background: #222836; border: 1px solid #2E3648; color: var(--text);
-    border-radius: 8px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    border-radius: 8px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+    transition: background .2s;
   }
+  .fix:active { background: #2A3245; }
   .inputbar {
-    display: flex; gap: 6px; padding: 8px; background: var(--card);
+    display: flex; gap: 6px; padding: 10px; background: var(--card);
     border-top: 1px solid #222836; flex-shrink: 0; align-items: center;
   }
   .ibtn {
     background: #222836; border: 1px solid #2E3648; color: var(--text);
-    border-radius: 10px; padding: 8px 10px; font-size: 16px; cursor: pointer;
+    border-radius: 12px; padding: 9px 11px; font-size: 16px; cursor: pointer;
+    transition: transform .12s, background .2s;
   }
+  .ibtn:active { transform: scale(.92); background: #2A3245; }
   #inp {
     flex: 1; background: #11151E; color: var(--text); border: 1px solid #2E3648;
-    border-radius: 10px; padding: 10px; font-size: 14px; outline: none;
+    border-radius: 12px; padding: 11px; font-size: 14px; outline: none;
+    transition: border .2s;
   }
+  #inp:focus { border-color: var(--accent); }
   #send {
-    background: var(--accent); border: none; color: #fff; border-radius: 10px;
-    padding: 10px 14px; font-size: 16px; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; color: #fff; border-radius: 12px;
+    padding: 11px 16px; font-size: 16px; cursor: pointer;
+    transition: transform .12s;
   }
+  #send:active { transform: scale(.92); }
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none;
+    position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none;
     align-items: center; justify-content: center; z-index: 100; padding: 12px;
+    backdrop-filter: blur(4px);
   }
   .modal-bg.show { display: flex; }
   .modal {
-    background: var(--card); border: 1px solid #2E3648; border-radius: 14px;
-    padding: 16px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto;
+    background: var(--card); border: 1px solid #2E3648; border-radius: 16px;
+    padding: 18px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
   }
   .modal h3 { margin: 0 0 10px; font-size: 16px; }
   .modal label { display: block; margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
   .modal input, .modal select {
     width: 100%; background: #11151E; color: var(--text); border: 1px solid #2E3648;
-    border-radius: 8px; padding: 8px; font-size: 13px;
+    border-radius: 10px; padding: 9px; font-size: 13px;
   }
   .modal button {
     margin-top: 10px; width: 100%; background: var(--accent); border: none;
-    color: #fff; border-radius: 10px; padding: 10px; font-size: 14px; cursor: pointer;
+    color: #fff; border-radius: 12px; padding: 11px; font-size: 14px; cursor: pointer;
   }
   .modal button.sec { background: #222836; border: 1px solid #2E3648; }
-  .row { display: flex; gap: 8px; }
-  .row > * { flex: 1; }
   .stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #222836; font-size: 13px; }
   .ok { color: var(--green); }
   .bad { color: var(--red); }
+
+  /* Анимация загрузки */
+  #loader {
+    position: fixed; inset: 0; background: radial-gradient(circle at 50% 40%, #1A2030, #0F1117 70%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; overflow: hidden; transition: opacity .5s ease;
+  }
+  #loader.hide { opacity: 0; pointer-events: none; }
+  #bubble {
+    position: absolute; bottom: -80px; left: 50%;
+    transform: translateX(-50%);
+    width: 110px; height: 110px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(124,92,255,.9), rgba(79,140,255,.7));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; color: #fff;
+    box-shadow: 0 0 30px rgba(79,140,255,.6);
+    animation: floatUp 1.3s ease forwards;
+  }
+  @keyframes floatUp {
+    0% { bottom: -80px; opacity: 0; transform: translateX(-50%) scale(.8); }
+    40% { opacity: 1; transform: translateX(-50%) scale(1); }
+    100% { bottom: 50%; transform: translateX(-50%) translateY(50%) scale(1); }
+  }
+  #bubble.pop { animation: popOut .35s ease forwards; }
+  @keyframes popOut {
+    0% { transform: translateX(-50%) translateY(50%) scale(1); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(50%) scale(1.6); opacity: 0; }
+  }
+  #letters { position: absolute; inset: 0; pointer-events: none; }
+  .letter {
+    position: absolute; left: 50%; top: 50%;
+    font-weight: 800; font-size: 24px; color: #fff;
+    opacity: 0; transform: translate(-50%, -50%) scale(.5);
+    animation: fly .9s ease forwards;
+  }
+  @keyframes fly {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+    30% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1.2); }
+    100% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1); }
+  }
+  #brand {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-weight: 800; font-size: 30px; letter-spacing: 2px;
+    background: linear-gradient(135deg, #4F8CFF, #7C5CFF);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    opacity: 0; animation: brandIn .6s ease forwards;
+    text-align: center; white-space: nowrap;
+  }
+  @keyframes brandIn {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
 </style>
 </head>
 <body>
 
+<div id="loader">
+  <div id="bubble">illiodiX</div>
+  <div id="letters"></div>
+  <div id="brand"></div>
+</div>
+
 <header>
   <div class="title">
     <span id="netDot" class="dot"></span>
-    <span>Мини-ИИ <span class="muted" id="netText">Онлайн</span></span>
+    <span id="aiTitle">Аэлион <span class="muted" id="netText">Онлайн</span></span>
   </div>
   <div class="hbtns">
-    <button class="hbtn" onclick="openChats()">💬 Чаты</button>
-    <button class="hbtn" onclick="openSettings()">⚙️</button>
+    <button class="hbtn" onclick="openChats()">Чаты</button>
+    <button class="hbtn" onclick="openSettings()">⚙</button>
   </div>
 </header>
 
 <div class="filters">
   <select id="tone">
-    <option value="strict">🧐 Строгий</option>
-    <option value="kind">😊 Добрый</option>
-    <option value="sad">😔 Грустный</option>
-    <option value="angry">😠 Злой</option>
+    <option value="strict">Строгий</option>
+    <option value="kind">Добрый</option>
+    <option value="sad">Грустный</option>
+    <option value="angry">Злой</option>
   </select>
   <select id="subject">
     <option value="all">Все предметы</option>
@@ -133,16 +219,15 @@
 <div id="chat"></div>
 
 <div class="inputbar">
-  <button class="ibtn" onclick="alert('Фото-режим будет в Этапе 2')">📷</button>
+  <button class="ibtn" onclick="alert('Фото-режим будет позже')">Фото</button>
   <input id="inp" placeholder="Пример, уравнение или вопрос..." autocomplete="off">
-  <button class="ibtn" onclick="alert('Видеозвонок будет в Этапе 3')">📹</button>
+  <button class="ibtn" onclick="alert('Видеозвонок будет позже')">Видео</button>
   <button id="send" onclick="sendMsg()">➤</button>
 </div>
 
-<!-- Модалка настроек -->
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
-    <h3>⚙️ Настройки</h3>
+    <h3>Настройки</h3>
     <label>PIN для раздела разработчиков</label>
     <input id="pinInput" type="password" placeholder="Введите PIN">
     <button onclick="checkPin()">Войти</button>
@@ -150,20 +235,18 @@
   </div>
 </div>
 
-<!-- Модалка чатов -->
 <div class="modal-bg" id="chatsModal">
   <div class="modal">
-    <h3>💬 Чаты</h3>
+    <h3>Чаты</h3>
     <div id="chatList"></div>
-    <button onclick="newChat()">➕ Новый чат</button>
+    <button onclick="newChat()">Новый чат</button>
     <button class="sec" onclick="closeModal('chatsModal')">Закрыть</button>
   </div>
 </div>
 
-<!-- Модалка разработчика (Экзамен) -->
 <div class="modal-bg" id="devModal">
   <div class="modal">
-    <h3>🛠 Для разработчиков</h3>
+    <h3>Для разработчиков</h3>
     <label>Количество вопросов (до 10 000)</label>
     <input id="examCount" type="number" value="10" min="1" max="10000">
     <label>Предмет</label>
@@ -187,42 +270,84 @@
       <option value="hard">Сложная</option>
       <option value="mixed">Смешанная</option>
     </select>
-    <button onclick="startExam()">🚀 Начать экзамен</button>
+    <button onclick="startExam()">Начать экзамен</button>
     <div id="examResults" style="margin-top:12px;"></div>
     <button class="sec" onclick="closeModal('devModal')">Закрыть</button>
   </div>
 </div>
 
 <script>
-const LS_CHATS = 'miniai_chats_v1';
-const LS_LEARN = 'miniai_learn_v1';
-const LS_CURRENT = 'miniai_current_chat_v1';
-const LS_EXAM_WRONG = 'miniai_exam_wrong_v1';
+const LS_CHATS = 'aelionoff_chats_v2';
+const LS_LEARN = 'aelionoff_learn_v2';
+const LS_CURRENT = 'aelionoff_current_chat_v2';
+const LS_EXAM_WRONG = 'aelionoff_exam_wrong_v2';
+const LS_TEACH = 'aelionoff_teach_v2';
 
 let chats = JSON.parse(localStorage.getItem(LS_CHATS) || '[]');
 let currentChatId = localStorage.getItem(LS_CURRENT) || null;
 let learnBase = JSON.parse(localStorage.getItem(LS_LEARN) || '{}');
-let lastBotMsg = null;
+let teachQueue = JSON.parse(localStorage.getItem(LS_TEACH) || '[]');
+const AI_NAME = 'Аэлион';
+const API_URL = ''; // сюда можно вставить URL для обучения, если появится
 
-// --- Сеть ---
+function runLoader() {
+  const bubble = document.getElementById('bubble');
+  const lettersBox = document.getElementById('letters');
+  const brand = document.getElementById('brand');
+  const target = 'AelionOff';
+
+  setTimeout(() => {
+    bubble.classList.add('pop');
+    const total = target.length;
+    for (let i = 0; i < total; i++) {
+      const span = document.createElement('div');
+      span.className = 'letter';
+      span.textContent = target[i];
+      const angle = (Math.PI * 2 * i) / total;
+      const r = 90;
+      const dx = Math.cos(angle) * r;
+      const dy = Math.sin(angle) * r;
+      const targetW = 260;
+      const fx = (i - (total - 1) / 2) * (targetW / total);
+      const fy = 0;
+      span.style.setProperty('--dx', dx + 'px');
+      span.style.setProperty('--dy', dy + 'px');
+      span.style.setProperty('--fx', fx + 'px');
+      span.style.setProperty('--fy', fy + 'px');
+      span.style.animationDelay = (i * 0.05) + 's';
+      lettersBox.appendChild(span);
+    }
+    setTimeout(() => {
+      lettersBox.innerHTML = '';
+      brand.textContent = target;
+    }, 900);
+    setTimeout(() => {
+      document.getElementById('loader').classList.add('hide');
+    }, 2000);
+  }, 1300);
+}
+runLoader();
+
 function updateNet() {
   const on = navigator.onLine;
   document.getElementById('netDot').className = 'dot' + (on ? '' : ' off');
-  document.getElementById('netText').textContent = on ? 'Онлайн' : 'Офлайн';
+  const netText = document.getElementById('netText');
+  if (netText) netText.textContent = on ? 'Онлайн' : 'Офлайн';
 }
 window.addEventListener('online', updateNet);
 window.addEventListener('offline', updateNet);
 updateNet();
 
-// --- Чаты ---
 function saveChats() { localStorage.setItem(LS_CHATS, JSON.stringify(chats)); }
 function saveLearn() { localStorage.setItem(LS_LEARN, JSON.stringify(learnBase)); }
+function saveTeach() { localStorage.setItem(LS_TEACH, JSON.stringify(teachQueue)); }
+
 function getCurrentChat() {
-  if (!currentChatId) {
+  if (!currentChatId || !chats.find(c => c.id == currentChatId)) {
     const c = { id: Date.now(), name: 'Чат 1', messages: [] };
     chats.push(c); currentChatId = c.id; saveChats();
   }
-  return chats.find(c => c.id == currentChatId) || chats[0];
+  return chats.find(c => c.id == currentChatId);
 }
 function renderChat() {
   const chat = getCurrentChat();
@@ -231,12 +356,13 @@ function renderChat() {
   chat.messages.forEach(m => {
     const div = document.createElement('div');
     div.className = 'msg ' + (m.role === 'user' ? 'user' : 'bot');
-    div.innerHTML = m.text + (m.role === 'bot' ? `<div class="meta">⚡ ${m.ms} мс <button class="fix" onclick="fixAnswer(${m.id})">✏️ Исправить</button></div>` : '');
+    div.innerHTML = m.text + (m.role === 'bot' ? `<div class="meta">${m.ms} мс <button class="fix" onclick="fixAnswer(${m.id})">Исправить</button></div>` : '');
     box.appendChild(div);
   });
   box.scrollTop = box.scrollHeight;
 }
-function sendMsg() {
+
+async function sendMsg() {
   const inp = document.getElementById('inp');
   const text = inp.value.trim();
   if (!text) return;
@@ -245,26 +371,65 @@ function sendMsg() {
   chat.messages.push({ id: Date.now(), role: 'user', text });
   saveChats(); renderChat();
   const t0 = performance.now();
-  const answer = answerQuestion(text);
+  let answer = '';
+  if (navigator.onLine) {
+    answer = await onlineSearch(text);
+  }
+  if (!answer) {
+    answer = answerQuestion(text);
+  }
   const ms = Math.max(1, Math.round(performance.now() - t0));
   const msg = { id: Date.now() + 1, role: 'bot', text: answer, ms };
   chat.messages.push(msg);
-  lastBotMsg = msg;
   saveChats(); renderChat();
 }
+
+async function onlineSearch(q) {
+  try {
+    const url = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1';
+    const res = await fetch(url);
+    if (!res.ok) return '';
+    const data = await res.json();
+    if (data.AbstractText) return data.AbstractText;
+    if (data.Answer) return String(data.Answer);
+    if (data.RelatedTopics && data.RelatedTopics.length) {
+      const first = data.RelatedTopics[0];
+      if (first.Text) return first.Text;
+    }
+    return '';
+  } catch (e) {
+    return '';
+  }
+}
+
 function fixAnswer(id) {
+  if (!navigator.onLine) {
+    alert('Обучение доступно только при наличии интернета.');
+    return;
+  }
   const chat = getCurrentChat();
   const msg = chat.messages.find(m => m.id === id);
   if (!msg) return;
   const correct = prompt('Введи правильный ответ для обучения:', msg.text);
   if (!correct) return;
-  const q = chat.messages[chat.messages.indexOf(msg) - 1]?.text || '';
-  learnBase[q.toLowerCase()] = correct;
+  const idx = chat.messages.indexOf(msg);
+  const q = idx > 0 ? chat.messages[idx - 1].text : '';
+  learnBase[q.toLowerCase().trim()] = correct;
   saveLearn();
+  teachQueue.push({ q, a: correct, t: Date.now() });
+  saveTeach();
+  if (API_URL) {
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q, a: correct })
+    }).catch(() => {});
+  }
   msg.text = correct;
   saveChats(); renderChat();
   alert('Запомнил!');
 }
+
 function openChats() {
   const list = document.getElementById('chatList');
   list.innerHTML = '';
@@ -287,138 +452,4 @@ function closeModal(id) { document.getElementById(id).classList.remove('show'); 
 function checkPin() {
   const pin = document.getElementById('pinInput').value.trim();
   if (pin === '27042014') {
-    closeModal('settingsModal');
-    document.getElementById('devModal').classList.add('show');
-  } else alert('Неверный PIN');
-}
-
-// --- Эмоциональный тон ---
-function detectTone(text) {
-  const t = text.toLowerCase();
-  if (/(груст|плох|устал|тяжел|больно|обид)/.test(t)) return 'sad';
-  if (/(зл|бес|ненав|достал|раздраж)/.test(t)) return 'angry';
-  if (/(привет|спасиб|круто|класс|люблю|хорош)/.test(t)) return 'kind';
-  return 'neutral';
-}
-
-// --- Математика ---
-function answerQuestion(q) {
-  const tone = document.getElementById('tone').value;
-  const subj = document.getElementById('subject').value;
-  const key = q.toLowerCase().trim();
-  if (learnBase[key]) return learnBase[key];
-
-  // Деление на ноль
-  if (/\/\s*0(\b|$)/.test(q)) return 'Делить на ноль нельзя!';
-
-  // Уравнения x = ...
-  let m = q.match(/x\s*=\s*([0-9+\-*/().^ ]+)/i);
-  if (m) { try { return 'Ответ: ' + eval(m[1]); } catch(e){} }
-
-  // Квадратное ax^2+bx+c=0
-  m = q.match(/(-?\d*)x\^2\s*([+-]\s*\d*)x?\s*([+-]\s*\d+)?\s*=\s*0/i);
-  if (m) {
-    const a = m[1] === '' || m[1] === '-' ? Number(m[1] + '1') : Number(m[1]);
-    const b = m[2] ? Number(m[2].replace(/\s/g,'')) : 0;
-    const c = m[3] ? Number(m[3].replace(/\s/g,'')) : 0;
-    const D = b*b - 4*a*c;
-    if (D < 0) return 'Дискриминант < 0, корней нет.';
-    const x1 = (-b + Math.sqrt(D)) / (2*a);
-    const x2 = (-b - Math.sqrt(D)) / (2*a);
-    return `D = ${D}, x1 = ${x1}, x2 = ${x2}`;
-  }
-
-  // Примеры внутри текста
-  const expr = q.replace(/,/g, '.').match(/[0-9+\-*/().^√% ]{3,}/);
-  if (expr) {
-    let e = expr[0].replace(/\^/g, '**').replace(/√/g, 'Math.sqrt');
-    e = e.replace(/(\d)%/g, '($1/100)');
-    try {
-      const res = Function('"use strict";return (' + e + ')')();
-      if (!isFinite(res)) return 'Делить на ноль нельзя!';
-      return 'Ответ: ' + res;
-    } catch(err) {}
-  }
-
-  // Константы
-  if (/число\s*пи|pi/i.test(q)) return 'Число π ≈ 3.141592653589793';
-  if (/число\s*e\b/i.test(q)) return 'Число e ≈ 2.718281828459045';
-
-  // База знаний по предметам
-  const knowledge = {
-    math: 'Математика: теорема Пифагора a²+b²=c², площадь круга πr², дискриминант D=b²-4ac.',
-    rus: 'Русский язык: ПРЕ- = очень/пере-, ПРИ- = приближение/присоединение.',
-    phys: 'Физика: F=ma, закон Ома I=U/R, скорость v=s/t.',
-    chem: 'Химия: вода H₂O, поваренная соль NaCl, молярная масса.',
-    bio: 'Биология: клетка — основа жизни, ДНК — носитель наследственности.',
-    hist: 'История: крещение Руси — 988 год, Куликовская битва — 1380.',
-    geo: 'География: экватор ~40 075 км, самая длинная река — Нил/Амазонка.',
-    lit: 'Литература: Тургенев «Бежин луг», Пушкин, Лермонтов.',
-    inf: 'Информатика: 1 байт = 8 бит, 1 КБ = 1024 байта.',
-    eng: 'Английский: Present Simple — do/does, Past Simple — did.'
-  };
-
-  if (subj !== 'all' && knowledge[subj]) return knowledge[subj];
-
-  // Тон
-  const detected = detectTone(q);
-  if (detected === 'sad') return 'Сочувствую. Расскажи, что случилось? Я рядом.';
-  if (detected === 'angry') return 'Спокойно, давай разберёмся без конфликта. Что именно не так?';
-  if (detected === 'kind') return 'Спасибо! Рад помочь. Задавай любые вопросы!';
-
-  return 'Не знаю точного ответа. Нажми «✏️ Исправить», чтобы научить меня!';
-}
-
-// --- Экзамен (Этап 4) ---
-function genQuestion(subject, diff) {
-  const a = Math.floor(Math.random() * 20) + 1;
-  const b = Math.floor(Math.random() * 20) + 1;
-  const ops = ['+', '-', '*'];
-  const op = ops[Math.floor(Math.random() * ops.length)];
-  let ans = op === '+' ? a+b : op === '-' ? a-b : a*b;
-  return { q: `${a} ${op} ${b} = ?`, a: ans, subject: 'math' };
-}
-function startExam() {
-  const count = Math.min(10000, Math.max(1, Number(document.getElementById('examCount').value) || 10));
-  const subject = document.getElementById('examSubject').value;
-  const diff = document.getElementById('examDiff').value;
-  let correct = 0, totalMs = 0;
-  const wrong = [];
-  for (let i = 0; i < count; i++) {
-    const item = genQuestion(subject, diff);
-    const t0 = performance.now();
-    const answer = answerQuestion(item.q);
-    const ms = performance.now() - t0;
-    totalMs += ms;
-    const ok = answer.includes(String(item.a));
-    if (ok) correct++; else wrong.push(item);
-  }
-  const smart = Math.round((correct / count) * 100);
-  const fast = Math.max(1, Math.round(1000 / (totalMs / count)));
-  const index = Math.round((smart + Math.min(100, fast)) / 2);
-  localStorage.setItem(LS_EXAM_WRONG, JSON.stringify(wrong));
-  document.getElementById('examResults').innerHTML = `
-    <div class="stat"><span>✅ Верно</span><span>${correct} / ${count}</span></div>
-    <div class="stat"><span>❌ Ошибок</span><span class="bad">${count - correct}</span></div>
-    <div class="stat"><span>🧠 Умность</span><span class="ok">${smart}%</span></div>
-    <div class="stat"><span>⚡ Быстрота</span><span>${fast}</span></div>
-    <div class="stat"><span>📊 Индекс</span><span>${index}</span></div>
-    <button onclick="reviewMistakes()">📚 Работа над ошибками</button>
-    <button class="sec" onclick="retryExam()">🔄 Повторный экзамен</button>
-  `;
-}
-function reviewMistakes() {
-  const wrong = JSON.parse(localStorage.getItem(LS_EXAM_WRONG) || '[]');
-  if (!wrong.length) return alert('Ошибок нет!');
-  wrong.forEach(w => { learnBase[w.q.toLowerCase()] = String(w.a); });
-  saveLearn();
-  alert(`Загружено в память: ${wrong.length} ошибок.`);
-}
-function retryExam() { startExam(); }
-
-// --- Старт ---
-getCurrentChat();
-renderChat();
-</script>
-</body>
-</html>
+    closeModal('settingsModal

@@ -43,7 +43,7 @@ jobs:
 
           keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
 
-          cat << 'EOF' > client/settings.gradle
+          cat > client/settings.gradle << 'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement {
             repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -53,14 +53,14 @@ jobs:
           include ':app'
           EOF
 
-          cat << 'EOF' > client/build.gradle
+          cat > client/build.gradle << 'EOF'
           plugins {
             id 'com.android.application' version '8.5.0' apply false
             id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
           }
           EOF
 
-          cat << 'EOF' > client/app/build.gradle
+          cat > client/app/build.gradle << 'EOF'
           plugins {
             id 'com.android.application'
             id 'org.jetbrains.kotlin.android'
@@ -102,7 +102,7 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > client/app/src/main/AndroidManifest.xml
+          cat > client/app/src/main/AndroidManifest.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET" />
@@ -129,169 +129,17 @@ jobs:
           </manifest>
           EOF
 
-          cat << 'EOF' > client/app/src/main/res/xml/file_paths.xml
+          cat > client/app/src/main/res/xml/file_paths.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <paths xmlns:android="http://schemas.android.com/apk/res/android">
             <external-files-path name="downloads" path="Download/" />
           </paths>
           EOF
 
-          cat << 'EOF' > client/app/src/main/java/com/miniai/app/MainActivity.kt
-          package com.miniai.app
-
-          import android.annotation.SuppressLint
-          import android.app.*
-          import android.content.*
-          import android.net.Uri
-          import android.os.*
-          import android.provider.Settings
-          import android.webkit.*
-          import android.widget.Toast
-          import androidx.activity.OnBackPressedCallback
-          import androidx.appcompat.app.AppCompatActivity
-          import androidx.core.content.*
-          import org.json.JSONObject
-          import java.io.File
-          import java.net.*
-          import kotlin.concurrent.thread
-
-          class MainActivity : AppCompatActivity() {
-            private val githubRepo = "konstantinudalov234-commits/Mini-ai"
-            private lateinit var webView: WebView
-            private var pendingApkUrl: String? = null
-            private var updateDialog: AlertDialog? = null
-            private var downloadId: Long = -1L
-
-            private val downloadReceiver = object : BroadcastReceiver() {
-              override fun onReceive(context: Context, intent: Intent) {
-                if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) == downloadId)
-                  installDownloadedApk()
-              }
-            }
-
-            @SuppressLint("SetJavaScriptEnabled")
-            override fun onCreate(savedInstanceState: Bundle?) {
-              super.onCreate(savedInstanceState)
-              webView = WebView(this).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.allowFileAccess = true
-                webViewClient = WebViewClient()
-                webChromeClient = WebChromeClient()
-                loadUrl("file:///android_asset/index.html")
-              }
-              setContentView(webView)
-              onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                  if (updateDialog?.isShowing == true) return
-                  if (webView.canGoBack()) webView.goBack() else finish()
-                }
-              })
-              ContextCompat.registerReceiver(
-                this,
-                downloadReceiver,
-                IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                ContextCompat.RECEIVER_EXPORTED
-              )
-              checkForUpdates()
-            }
-
-            override fun onResume() {
-              super.onResume()
-              if (pendingApkUrl != null && canInstallPackages()) {
-                val url = pendingApkUrl!!
-                pendingApkUrl = null
-                startDownload(url)
-              }
-            }
-
-            private fun checkForUpdates() {
-              thread {
-                try {
-                  val apiBase = "https://api.github.com/repos/"
-                  val conn = (URL(apiBase + githubRepo + "/releases/latest").openConnection() as HttpURLConnection).apply {
-                    setRequestProperty("Accept", "application/vnd.github.v3+json")
-                    connectTimeout = 7000
-                  }
-                  if (conn.responseCode == 200) {
-                    val json = JSONObject(conn.inputStream.bufferedReader().readText())
-                    val remoteVersion = json.optString("tag_name", "v1").replace("v", "", true).toIntOrNull() ?: 1
-                    val message = json.optString("body", "Здравствуйте! Вы должны скачать обновление, чтобы продолжить работу.")
-                    val assets = json.optJSONArray("assets")
-                    var apkUrl: String? = null
-                    if (assets != null) {
-                      for (i in 0 until assets.length()) {
-                        val a = assets.getJSONObject(i)
-                        if (a.optString("name").endsWith(".apk")) {
-                          apkUrl = a.optString("browser_download_url")
-                          break
-                        }
-                      }
-                    }
-                    if (remoteVersion > BuildConfig.VERSION_CODE && apkUrl != null) {
-                      runOnUiThread { showForceUpdateDialog(message, apkUrl) }
-                    }
-                  }
-                } catch (_: Exception) {}
-              }
-            }
-
-            private fun showForceUpdateDialog(message: String, apkUrl: String) {
-              if (updateDialog?.isShowing == true) return
-              updateDialog = AlertDialog.Builder(this)
-                .setTitle("Требуется обновление")
-                .setMessage(message)
-                .setCancelable(false)
-                .setPositiveButton("Обновить", null)
-                .create()
-              updateDialog?.show()
-              updateDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener { btn ->
-                if (!canInstallPackages()) {
-                  pendingApkUrl = apkUrl
-                  Toast.makeText(this, "Разрешите установку обновлений", Toast.LENGTH_LONG).show()
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                  }
-                } else {
-                  btn.isEnabled = false
-                  btn.text = "Скачивание..."
-                  startDownload(apkUrl)
-                }
-              }
-            }
-
-            private fun canInstallPackages() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) packageManager.canRequestPackageInstalls() else true
-
-            private fun startDownload(apkUrl: String) {
-              val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
-              if (file.exists()) file.delete()
-              val req = DownloadManager.Request(Uri.parse(apkUrl))
-                .setTitle("Обновление Мини-Нейросети")
-                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "update.apk")
-              downloadId = (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-            }
-
-            private fun installDownloadedApk() {
-              val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update.apk")
-              if (!file.exists()) return
-              val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-              startActivity(Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-              })
-            }
-
-            override fun onDestroy() {
-              super.onDestroy()
-              unregisterReceiver(downloadReceiver)
-            }
-          }
-          EOF
-
           cp client/settings.gradle admin/settings.gradle
           cp client/build.gradle admin/build.gradle
 
-          cat << 'EOF' > admin/app/build.gradle
+          cat > admin/app/build.gradle << 'EOF'
           plugins {
             id 'com.android.application'
             id 'org.jetbrains.kotlin.android'
@@ -318,7 +166,7 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > admin/app/src/main/AndroidManifest.xml
+          cat > admin/app/src/main/AndroidManifest.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET" />
@@ -336,125 +184,8 @@ jobs:
           </manifest>
           EOF
 
-          cat << 'EOF' > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
-          package com.miniai.admin
+          # Base64-код для MainActivity.kt (клиент)
+          echo 'cGFja2FnZSBjb20ubWluaWFpLmFwcAoKaW1wb3J0IGFuZHJvaWQuYW5ub3RhdGlvbi5TdXBwcmVzc0xpbnQKaW1wb3J0IGFuZHJvaWQuYXBwLioKaW1wb3J0IGFuZHJvaWQuY29udGVudC4qCmltcG9ydCBhbmRyb2lkLm5ldC5VcmkKaW1wb3J0IGFuZHJvaWQub3MuKglpbXBvcnQgYW5kcm9pZC5wcm92aWRlci5TZXR0aW5ncwppbXBvcnQgYW5kcm9pZC53ZWJraXQuKgppbXBvcnQgYW5kcm9pZC53aWRnZXQuVG9hc3QKaW1wb3J0IGFuZHJvaWR4LmFjdGl2aXR5Lk9uQmFja1ByZXNzZWRDYWxsYmFjawppbXBvcnQgYW5kcm9pZHguYXBwY29tcGF0LmFwcC5BcHBDb21wYXRBY3Rpdml0eQppbXBvcnQgYW5kcm9pZHguY29yZS5jb250ZW50LioKaW1wb3J0IG9yZy5qc29uLkpTT05PYmplY3QKaW1wb3J0IGphdmEuaW8uRmlsZQppbXBvcnQgamF2YS5uZXQuKgppbXBvcnQga290bGluLmNvbmN1cnJlbnQudGhyZWFkCgpjbGFzcyBNYWluQWN0aXZpdHkgOiBBcHBDb21wYXRBY3Rpdml0eSgpIHsKICAgIHByaXZhdGUgdmFsIGdpdGh1YlJlcG8gPSAia29uc3RhbnRpbnVkYWxvdjIzNC1jb21taXRzL01pbmktYWkiCiAgICBwcml2YXRlIGxhdGVpbml0IHZhciB3ZWJWZXc6IFdlYlZpZXcKICAgIHByaXZhdGUgdmFyIHBlbmRpbmdBcGtVcmw6IFN0cmluZz8gPSBudWxsCiAgICBwcml2YXRlIHZhciB1cGRhdGVEaWFsb2c6IEFsZXJ0RGlhbG9nPyA9IG51bGwKICAgIHByaXZhdGUgdmFyIGRvd25sb2FkSWQ6IExvbmcgPSAtMUwKCiAgICBwcml2YXRlIHZhbCBkb3dubG9hZFJlY2VpdmVyID0gb2JqZWN0IDogQnJvYWRjYXN0UmVjZWl2ZXIoKSB7CiAgICAgICAgb3ZlcnJpZGUgZnVuIG9uUmVjZWl2ZShjb250ZXh0OiBDb250ZXh0LCBpbnRlbnQ6IEludGVudCkgewogICAgICAgICAgICBpZiAoaW50ZW50LmdldExvbmdFeHRyYShEb3dubG9hZE1hbmFnZXIuRVhUUkFfRE9XTkxPQURfSUQsIC0xTCkgPT0gZG93bmxvYWRJZCkKICAgICAgICAgICAgICAgIGluc3RhbGxEb3dubG9hZGVkQXBrKCkKICAgICAgICB9CiAgICB9CgogICAgQFN1cHByZXNzTGludCgiU2V0SmF2YVNjcmlwdEVuYWJsZWQiKQogICAgb3ZlcnJpZGUgZnVuIG9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZTogQnVuZGxlPykgewogICAgICAgIHN1cGVyLm9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZSkKICAgICAgICB3ZWJWZXcgPSBXZWJWaWV3KHRoaXMpLmFwcGx5IHsKICAgICAgICAgICAgc2V0dGluZ3MuamF2YVNjcmlwdEVuYWJsZWQgPSB0cnVlCiAgICAgICAgICAgIHNldHRpbmdzLmRvbVN0b3JhZ2VFbmFibGVkID0gdHJ1ZQogICAgICAgICAgICBzZXR0aW5ncy5hbGxvd0ZpbGVBY2Nlc3MgPSB0cnVlCiAgICAgICAgICAgIHdlYlZpZXdDbGllbnQgPSBXZWJWaWV3Q2xpZW50KCkKICAgICAgICAgICAgd2ViQ2hyb21lQ2xpZW50ID0gV2ViQ2hyb21lQ2xpZW50KCkKICAgICAgICAgICAgbG9hZFVybCgiZmlsZTovLy9hbmRyb2lkX2Fzc2V0L2luZGV4Lmh0bWwiKQogICAgICAgIH0KICAgICAgICBzZXRDb250ZW50Vmlldyh3ZWJWZXcpCiAgICAgICAgb25CYWNrUHJlc3NlZERpc3BhdGNoZXIuYWRkQ2FsbGJhY2sodGhpcywgb2JqZWN0IDogT25CYWNrUHJlc3NlZENhbGxiYWNrKHRydWUpIHsKICAgICAgICAgICAgb3ZlcnJpZGUgZnVuIGhhbmRsZU9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgICAgICAgICBpZiAodXBkYXRlRGlhbG9nPy5pc1Nob3dpbmcgPT0gdHJ1ZSkgcmV0dXJuCiAgICAgICAgICAgICAgICBpZiAod2ViVmlldy5jYW5Hb0JhY2soKSkgd2ViVmlldy5nb0JhY2soKSBlbHNlIGZpbmlzaCgpCiAgICAgICAgICAgIH0KICAgICAgICB9KQogICAgICAgIENvbnRleHRDb21wYXQucmVnaXN0ZXJSZWNlaXZlcigKICAgICAgICAgICAgdGhpcywKICAgICAgICAgICAgZG93bmxvYWRSZWNlaXZlciwKICAgICAgICAgICAgSW50ZW50RmlsdGVyKERvd25sb2FkTWFuYWdlci5BQ1RJT05fRE9XTkxPQURfQ09NUExFVEUpLAogICAgICAgICAgICBDb250ZXh0Q29tcGF0LlJFQ0VJVkVSX0VYUE9SVEVECiAgICAgICAgKQogICAgICAgIGNoZWNrRm9yVXBkYXRlcygpCiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIG9uUmVzdW1lKCkgewogICAgICAgIHN1cGVyLm9uUmVzdW1lKCkKICAgICAgICBpZiAocGVuZGluZ0Fwa1VybCAhPSBudWxsICYmIGNhbkluc3RhbGxQYWNrYWdlcygpKSB7CiAgICAgICAgICAgIHZhbCB1cmwgPSBwZW5kaW5nQXBqVXJsISE7IHBlbmRpbmdBcGtVcmwgPSBudWxsCiAgICAgICAgICAgIHN0YXJ0RG93bmxvYWQodXJsKQogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIGZ1biBjaGVja0ZvclVwZGF0ZXMoKSB7CiAgICAgICAgdGhyZWFkIHsKICAgICAgICAgICAgdHJ5IHsKICAgICAgICAgICAgICAgIHZhbCBhcGlCYXNlID0gImh0dHBzOi8vYXBpLmdpdGh1Yi5jb20vcmVwb3MvIgogICAgICAgICAgICAgICAgdmFsIGNvbm4gPSAoVVJMKGFwaUJhc2UgKyBnaXRodWJSZXBvICsgIi9yZWxlYXNlcy9sYXRlc3QiKS5vcGVuQ29ubmVjdGlvbigpIGFzIEh0dHBVUkxDb25uZWN0aW9uKS5hcHBseSB7CiAgICAgICAgICAgICAgICAgICAgc2V0UmVxdWVzdFByb3BlcnR5KCJBY2NlcHQiLCAiYXBwbGljYXRpb24vdm5kLmdpdGh1Yi52Mytqc29uIikKICAgICAgICAgICAgICAgICAgICBjb25uZWN0VGltZW91dCA9IDcwMDAKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIGlmIChjb25uLnJlc3BvbnNlQ29kZSA9PSAyMDApIHsKICAgICAgICAgICAgICAgICAgICB2YWwganNvbiA9IEpTT05PYmplY3QoY29ubi5pbnB1dFN0cmVhbS5idWZmZXJlZFJlYWRlcigpLnJlYWRUZXh0KCkpCiAgICAgICAgICAgICAgICAgICAgdmFsIHJlbW90ZVZlcnNpb24gPSBqc29uLm9wdFN0cmluZygidGFnX25hbWUiLCAidjEiKS5yZXBsYWNlKCJ2IiwgIiIsIHRydWUpLnRvSW50T3JOdWxsKCkgPzogMQogICAgICAgICAgICAgICAgICAgIHZhbCBtZXNzYWdlID0ganNvbi5vcHRTdHJpbmcoImJvZHkiLCAi0JfQtNGA0LDQstGB0YLQstGD0LnRgtC1ISDQktGLINC00L7Qu9C20L3RiyDRgdC60LDRh9Cw0YLRjCDQvtCx0L3QvtCy0LvQtdC90LjQtSwg0YfRgtC+0LHRiyDQv9GA0L7QtNC+0LvQttC40YLRjCDRgNCw0LHQvtGC0YMuIikKICAgICAgICAgICAgICAgICAgICB2YWwgYXNzZXRzID0ganNvbi5vcHRKU09OQXJyYXkoImFzc2V0cyIpCiAgICAgICAgICAgICAgICAgICAgdmFyIGFwa1VybDogU3RyaW5nPyA9IG51bGwKICAgICAgICAgICAgICAgICAgICBpZiAoYXNzZXRzICE9IG51bGwpIHsKICAgICAgICAgICAgICAgICAgICAgICAgZm9yIChpIGluIDAgdW50aWwgYXNzZXRzLmxlbmd0aCgpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWwgYSA9IGFzc2V0cy5nZXRKU09OT2JqZWN0KGkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiAoYS5vcHRTdHJpbmcoIm5hbWUiKS5lbmRzV2l0aCgiLmFwayIpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYXBrVXJsID0gYS5vcHRTdHJpbmcoImJyb3dzZXJfZG93bmxvYWRfdXJsIikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBicmVhawogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIGlmIChyZW1vdGVWZXJzaW9uID4gQnVpbGRDb25maWcuVkVSU0lPTl9DT0RFICYmIGFwa1VybCAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIHJ1bk9uVWlUaHJlYWQgeyBzaG93Rm9yY2VVcGRhdGVEaWFsb2cobWVzc2FnZSwgYXBrVXJsKSB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9IGNhdGNoIChfOiBFeGNlcHRpb24pIHt9CiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgZnVuIHNob3dGb3JjZVVwZGF0ZURpYWxvZyhtZXNzYWdlOiBTdHJpbmcsIGFwa1VybDogU3RyaW5nKSB7CiAgICAgICAgaWYgKHVwZGF0ZURpYWxvZz8uaXNTaG93aW5nID09IHRydWUpIHJldHVybgogICAgICAgIHVwZGF0ZURpYWxvZyA9IEFsZXJ0RGlhbG9nLkJ1aWxkZXIodGhpcykKICAgICAgICAgICAgLnNldFRpdGxlKCLQotGA0LXQsdGD0LXRgtGB0Y8g0L7QsdC90L7QstC70LXQvdC40LUiKQogICAgICAgICAgICAuc2V0TWVzc2FnZShtZXNzYWdlKQogICAgICAgICAgICAuc2V0Q2FuY2VsYWJsZShmYWxzZSkKICAgICAgICAgICAgLnNldFBvc2l0aXZlQnV0dG9uKCLQntCx0L3QvtCy0LjRgtGMIiwgbnVsbCkKICAgICAgICAgICAgLmNyZWF0ZSgpCiAgICAgICAgdXBkYXRlRGlhbG9nPy5zaG93KCkKICAgICAgICB1cGRhdGVEaWFsb2c/LmdldEJ1dHRvbihBbGVydERpYWxvZy5CVVRUT05fUE9TSVRJVkUpPy5zZXRPbkNsaWNrTGlzdGVuZXIgeyBidG4gLT4KICAgICAgICAgICAgaWYgKCFjYW5JbnN0YWxsUGFja2FnZXMoKSkgewogICAgICAgICAgICAgICAgcGVuZGluZ0Fwa1VybCA9IGFwa1VybAogICAgICAgICAgICAgICAgVG9hc3QubWFrZVRleHQodGhpcywgItCg0LDQt9GA0LXRiNC40YLQtSDRg9GB0YLQsNC90L7QstC60YMg0L7QsdC90L7QstC70LXQvdC40LkiLCBUb2FzdC5MRU5HVEhfTE9ORykuc2hvdygpCiAgICAgICAgICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IEJ1aWxkLlZFUlNJT05fQ09ERVMuTykgewogICAgICAgICAgICAgICAgICAgIHN0YXJ0QWN0aXZpdHkoSW50ZW50KFNldHRpbmdzLkFDVElPTl9NQU5BR0VfVU5LTk9XTl9BUFBfU09VUkNFUywgVXJpLnBhcnNlKCJwYWNrYWdlOiRwYWNrYWdlTmFtZSIpKSkKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIGJ0bi5pc0VuYWJsZWQgPSBmYWxzZQogICAgICAgICAgICAgICAgYnRuLnRleHQgPSAi0KHQutCw0YfQuNCy0LDQvdC40LUuLi4iCiAgICAgICAgICAgICAgICBzdGFydERvd25sb2FkKGFwa1VybCkKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIGZ1biBjYW5JbnN0YWxsUGFja2FnZXMoKSA9IGlmIChCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gQnVpbGQuVkVSU0lPTl9DT0RFUy5PKSBwYWNrYWdlTWFuYWdlci5jYW5SZXF1ZXN0UGFja2FnZUluc3RhbGxzKCkgZWxzZSB0cnVlCgogICAgcHJpdmF0ZSBmdW4gc3RhcnREb3dubG9hZChhcGtVcmw6IFN0cmluZykgewogICAgICAgIHZhbCBmaWxlID0gRmlsZShnZXRFeHRlcm5hbEZpbGVzRGlyKEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMpLCAidXBkYXRlLmFwayIpCiAgICAgICAgaWYgKGZpbGUuZXhpc3RzKCkpIGZpbGUuZGVsZXRlKCkKICAgICAgICB2YWwgcmVxID0gRG93bmxvYWRNYW5hZ2VyLlJlcXVlc3QoVXJpLnBhcnNlKGFwa1VybCkpCiAgICAgICAgICAgIC5zZXRUaXRsZSgi0J7QsdC90L7QstC70LXQvdC40LUg0JzQuNC90Lgt0J3QtdC50YDQvtGB0LXRgtC4IikKICAgICAgICAgICAgLnNldERlc3RpbmF0aW9uSW5FeHRlcm5hbEZpbGVzRGlyKHRoaXMsIEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMsICJ1cGRhdGUuYXBrIikKICAgICAgICBkb3dubG9hZElkID0gKGdldFN5c3RlbVNlcnZpY2UoQ29udGV4dC5ET1dOTE9BRF9TRVJWSUNFKSBhcyBEb3dubG9hZE1hbmFnZXIpLmVucXVldWUocmVxKQogICAgfQoKICAgIHByaXZhdGUgZnVuIGluc3RhbGxEb3dubG9hZGVkQXBrKCkgewogICAgICAgIHZhbCBmaWxlID0gRmlsZShnZXRFeHRlcm5hbEZpbGVzRGlyKEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMpLCAidXBkYXRlLmFwayIpCiAgICAgICAgaWYgKCFmaWxlLmV4aXN0cygpKSByZXR1cm4KICAgICAgICB2YWwgdXJpID0gRmlsZVByb3ZpZGVyLmdldFVyaUZvckZpbGUodGhpcywgIiRwYWNrYWdlTmFtZS5maWxlcHJvdmlkZXIiLCBmaWxlKQogICAgICAgIHN0YXJ0QWN0aXZpdHkoSW50ZW50KEludGVudC5BQ1RJT05fVklFVykuYXBwbHkgewogICAgICAgICAgICBzZXREYXRhQW5kVHlwZSh1cmksICJhcHBsaWNhdGlvbi92bmQuYW5kcm9pZC5wYWNrYWdlLWFyY2hpdmUiKQogICAgICAgICAgICBhZGRGbGFncyhJbnRlbnQuRkxBR19HUkFOVF9SRUFEX1VSSV9QRVJNSVNTSU9OIG9yIEludGVudC5GTEFHX0FDVElWSVRZX05FV19UQVNLICkKICAgICAgICB9KQogICAgfQoKICAgIG92ZXJyaWRlIGZ1biBvbkRlc3Ryb3koKSB7CiAgICAgICAgc3VwZXIub25EZXN0cm95KCkKICAgICAgICB1bnJlZ2lzdGVyUmVjZWl2ZXIoZG93bmxvYWRSZWNlaXZlcikKICAgIH0KfQo=' | base64 -d > client/app/src/main/java/com/miniai/app/MainActivity.kt
 
-          import android.app.AlertDialog
-          import android.content.Context
-          import android.graphics.*
-          import android.net.Uri
-          import android.os.*
-          import android.view.Gravity
-          import android.widget.*
-          import androidx.activity.result.contract.ActivityResultContracts
-          import androidx.appcompat.app.AppCompatActivity
-          import org.json.JSONObject
-          import java.io.File
-          import java.net.*
-          import kotlin.concurrent.thread
-
-          class MainActivity : AppCompatActivity() {
-            private val githubRepo = "konstantinudalov234-commits/Mini-ai"
-            private var selectedUri: Uri? = null
-            private lateinit var statusText: TextView
-            private lateinit var sendBtn: Button
-
-            private val pickApk = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-              if (uri != null) {
-                selectedUri = uri
-                statusText.text = "Файл выбран ✅"
-                sendBtn.isEnabled = true
-              }
-            }
-
-            override fun onCreate(savedInstanceState: Bundle?) {
-              super.onCreate(savedInstanceState)
-              val root = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#0F1117"))
-                setPadding(64, 64, 64, 64)
-              }
-              statusText = TextView(this).apply {
-                text = "Выберите .apk файл"
-                setTextColor(Color.WHITE)
-                textSize = 16f
-                gravity = Gravity.CENTER
-                setPadding(0, 0, 0, 40)
-              }
-              val fileBtn = Button(this).apply {
-                text = "Файл"
-                textSize = 18f
-                setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#222836"))
-                setOnClickListener { pickApk.launch(arrayOf("*/*")) }
-              }
-              val space = TextView(this).apply { height = 32 }
-              sendBtn = Button(this).apply {
-                text = "Отправить"
-                textSize = 18f
-                setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#4F8CFF"))
-                isEnabled = false
-                setOnClickListener {
-                  val t = getSharedPreferences("p", Context.MODE_PRIVATE).getString("t", "") ?: ""
-                  if (t.isBlank()) askToken() else uploadUpdate(t)
-                }
-              }
-              root.addView(statusText)
-              root.addView(fileBtn, LinearLayout.LayoutParams(-1, -2))
-              root.addView(space)
-              root.addView(sendBtn, LinearLayout.LayoutParams(-1, -2))
-              setContentView(root)
-              if ((getSharedPreferences("p", Context.MODE_PRIVATE).getString("t", "") ?: "").isBlank()) askToken()
-            }
-
-            private fun askToken() {
-              val input = EditText(this).apply { hint = "ghp_..." }
-              AlertDialog.Builder(this)
-                .setTitle("Вставьте токен GitHub")
-                .setView(input)
-                .setCancelable(false)
-                .setPositiveButton("Сохранить") { _, _ ->
-                  getSharedPreferences("p", Context.MODE_PRIVATE).edit().putString("t", input.text.toString().trim()).apply()
-                }.show()
-            }
-
-            private fun uploadUpdate(token: String) {
-              val uri = selectedUri ?: return
-              sendBtn.isEnabled = false
-              statusText.text = "⏳ Отправка..."
-              thread {
-                try {
-                  val tmp = File(cacheDir, "up.apk")
-                  contentResolver.openInputStream(uri)?.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
-                  val info = packageManager.getPackageArchiveInfo(tmp.absolutePath, 0)
-                  val vCode = if (info != null) (if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()) else (System.currentTimeMillis()/1000)
-                  val tag = "v$vCode"
-                  val apiBase = "https://api.github.com/repos/"
-                  val conn = (URL(apiBase + githubRepo + "/releases").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    setRequestProperty("Authorization", "token $token")
-                    setRequestProperty("Accept", "application/vnd.github.v3+json")
-                    doOutput = true
-                  }
-                  val body = JSONObject().apply {
-                    put("tag_name", tag)
-                    put("name", "Обновление $tag")
-                    put("body", "Здравствуйте! Вы должны скачать обновление ($tag), чтобы продолжить пользоваться нейросетью.")
-                  }
-                  conn.outputStream.use { it.write(body.toString().toByteArray()) }
-                  if (conn.responseCode !in 200..299) throw Exception("Ошибка ${conn.responseCode}")
-                  val upUrl = JSONObject(conn.inputStream.bufferedReader().readText()).getString("upload_url").substringBefore("{")
-                  val upConn = (URL(upUrl + "?name=MiniAI-$tag.apk").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    setRequestProperty("Authorization", "token $token")
-                    setRequestProperty("Content-Type", "application/vnd.android.package-archive")
-                    setFixedLengthStreamingMode(tmp.length())
-                    doOutput = true
-                  }
-                  tmp.inputStream().use { i -> upConn.outputStream().use { o -> i.copyTo(o) } }
-                  if (upConn.responseCode !in 200..299) throw Exception("Ошибка загрузки ${upConn.responseCode}")
-                  runOnUiThread { statusText.text = "✅ Обновление $tag отправлено всем!"; sendBtn.isEnabled = true }
-                } catch (e: Exception) {
-                  runOnUiThread { statusText.text = "❌ ${e.message}"; s
+          # Base64-код для MainActivity.kt (админ)
+          echo 'cGFja2FnZSBjb20ubWluaWFpLmFkbWluCgppbXBvcnQgYW5kcm9pZC5hcHAuQWxlcnREaWFsb2cKaW1wb3J0IGFuZHJvaWQuY29udGVudC5Db250ZXh0CmltcG9ydCBhbmRyb2lkLmdyYXBoaWNzLioKaW1wb3J0IGFuZHJvaWQubmV0LlVyaQppbXBvcnQgYW5kcm9pZC5vcy4qCmltcG9ydCBhbmRyb2lkLnZpZXcuR3Jhdml0eQppbXBvcnQgYW5kcm9pZC53aWRnZXQuKgppbXBvcnQgYW5kcm9pZHguYWN0aXZpdHkucmVzdWx0LmNvbnRyYWN0LkFjdGl2aXR5UmVzdWx0Q29udHJhY3RzCmltcG9ydCBhbmRyb2lkeC5hcHBjb21wYXQuYXBwLkFwcENvbXBhdEFjdGl2aXR5CmltcG9ydCBvcmcuanNvbi5KU09OT2JqZWN0CmltcG9ydCBqYXZhLmlvLkZpbGUKaW1wb3J0IGphdmEubmV0LioKaW1wb3J0IGtvdGxpbi5jb25jdXJyZW50LnRocmVhZAoKY2xhc3MgTWFpbkFjdGl2aXR5IDogQXBwQ29tcGF0QWN0aXZpdHkoKSB7CiAgICBwcml2YXRlIHZhbCBnaXRodWJSZXBvID0gImtvbnN0YW50aW51ZGFsb3YyMzQtY29tbWl0cy9NaW5pLWFpIgogICAgcHJpdmF0ZSB2YXIgc2VsZWN0ZWRVcmk6IFVyaT8gPSBudWxsCiAgICBwcml2YXRlIGxhdGVpbml0IHZhciBzdGF0dXNUZXh0OiBUZXh0VmlldwogICAgcHJpdmF0ZSBsYXRlaW5pdCB2YXIgc2VuZEJ0bjogQnV0dG9uCgogICAgcHJpdmF0ZSB2YWwgcGlja0FwayA9IHJlZ2lzdGVyRm9yQWN0aXZpdHlSZXN1bHQoQWN0aXZpdHlSZXN1bHRDb250cmFjdHMuT3BlbkRvY3VtZW50KCkpIHsgdXJpIC0+CiAgICAgICAgaWYgKHVyaSAhPSBudWxsKSB7CiAgICAgICAgICAgIHNlbGVjdGVkVXJpID0gdXJpCiAgICAgICAgICAgIHN0YXR1c1RleHQudGV4dCA9ICLQpNCw0LnQuyDQstGL0LHRgNCw0L0g4pyVIgogICAgICAgICAgICBzZW5kQnRuLmlzRW5hYmxlZCA9IHRydWUKICAgICAgICB9CiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIG9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZTogQnVuZGxlPykgewogICAgICAgIHN1cGVyLm9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZSkKICAgICAgICB2YWwgcm9vdCA9IExpbmVhckxheW91dCh0aGlzKS5hcHBseSB7CiAgICAgICAgICAgIG9yaWVudGF0aW9uID0gTGluZWFyTGF5b3V0LlZFUlRJQ0FMCiAgICAgICAgICAgIGdyYXZpdHkgPSBHcmF2aXR5LkNFTlRFUgogICAgICAgICAgICBzZXRCYWNrZ3JvdW5kQ29sb3IoQ29sb3IucGFyc2VDb2xvcigiIzBGMTExNyIpKQogICAgICAgICAgICBzZXRQYWRkaW5nKDY0LCA2NCwgNjQsIDY0KQogICAgICAgIH0KICAgICAgICBzdGF0dXNUZXh0ID0gVGV4dFZpZXcodGhpcykuYXBwbHkgewogICAgICAgICAgICB0ZXh0ID0gItCS0YvQsdC10YDQuNGC0LUgLmFwayDRhNCw0LnQuyIKICAgICAgICAgICAgc2V0VGV4dENvbG9yKENvbG9yLldISVRFKQogICAgICAgICAgICB0ZXh0U2l6ZSA9IDE2ZgogICAgICAgICAgICBncmF2aXR5ID0gR3Jhdml0eS5DRU5URVIKICAgICAgICAgICAgc2V0UGFkZGluZygwLCAwLCAwLCA0MCkKICAgICAgICB9CiAgICAgICAgdmFsIGZpbGVCdG4gPSBCdXR0b24odGhpcykuYXBwbHkgewogICAgICAgICAgICB0ZXh0ID0gItCk0LDQudC7IgogICAgICAgICAgICB0ZXh0U2l6ZSA9IDE4ZgogICAgICAgICAgICBzZXRUZXh0Q29sb3IoQ29sb3IuV0hJVEUpCiAgICAgICAgICAgIHNldEJhY2tncm91bmRDb2xvcigoQ29sb3IucGFyc2VDb2xvcigiIzIyMjgzNiIpKQogICAgICAgICAgICBzZXRPbkNsaWNrTGlzdGVuZXIgeyBwaWNrQXBranNvbi5sYXVuY2goYXJyYXlPZigiKi8qIikpIH0KICAgICAgICB9CiAgICAgICAgdmFsIHNwYWNlID0gVGV4dFZpZXcodGhpcykuYXBwbHkgeyBoZWlnaHQgPSAzMiB9CiAgICAgICAgc2VuZEJ0biA9IEJ1dHRvbih0aGlzKS5hcHBseSB7CiAgICAgICAgICAgIHRleHQgPSAi0J7RgtC/0YDQsNCy0LjRgtGMIgogICAgICAgICAgICB0ZXh0U2l6ZSA9IDE4ZgogICAgICAgICAgICBzZXRUZXh0Q29sb3IoQ29sb3IuV0hJVEUpCiAgICAgICAgICAgIHNldEJhY2tncm91bmRDb2xvcigoQ29sb3IucGFyc2VDb2xvcigiIzRGOENGRiIpKQogICAgICAgICAgICBpc0VuYWJsZWQgPSBmYWxzZQogICAgICAgICAgICBzZXRPbkNsaWNrTGlzdGVuZXIgewogICAgICAgICAgICAgICAgdmFsIHQgPSBnZXRTaGFyZWRQcmVmZXJlbmNlcygicCIsIENvbnRleHQuTU9ERV9QUklWQVRFKS5nZXRTdHJpbmcoInQiLCAiIikgP

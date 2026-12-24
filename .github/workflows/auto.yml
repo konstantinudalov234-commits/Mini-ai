@@ -1,9 +1,6 @@
 name: Собрать всё автоматически
 on: workflow_dispatch
 
-env:
-  GITHUB_REPO: "konstantinudalov234-commits/Mini-ai"
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,18 +14,23 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Генерация проекта и сборка APK
+      - name: Генерация и сборка APK
         run: |
           mkdir -p client/app/src/main/java/com/miniai/app client/app/src/main/res/xml client/app/src/main/assets
           mkdir -p admin/app/src/main/java/com/miniai/admin
           cp index.html client/app/src/main/assets/index.html
+
+          echo "sdk.dir=$ANDROID_HOME" > client/local.properties
+          echo "sdk.dir=$ANDROID_HOME" > admin/local.properties
+          echo "android.useAndroidX=true" > client/gradle.properties
+          echo "android.useAndroidX=true" > admin/gradle.properties
 
           keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
 
           cat << 'EOF' > client/settings.gradle
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
-          rootProject.name = "MiniAI-Client"
+          rootProject.name = "MiniAI"
           include ':app'
           EOF
 
@@ -263,7 +265,6 @@ jobs:
               override fun onDestroy() { super.onDestroy(); unregisterReceiver(downloadReceiver) }
           }
           EOF
-          
           cat << 'EOF' > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
           package com.miniai.admin
           import android.app.AlertDialog
@@ -366,7 +367,7 @@ jobs:
           EOF
 
           sed -i 's|http://android.com|http://android.com|g' client/app/src/main/AndroidManifest.xml admin/app/src/main/AndroidManifest.xml
-          sed -i 's|https://github.com|https://github.com|g' client/app/src/main/java/com/miniai/app/MainActivity.kt
+          sed -i 's|URL("https://github.com")|URL("https://github.com" + githubRepo + "/releases/latest")|g' client/app/src/main/java/com/miniai/app/MainActivity.kt
 
           cd client && gradle assembleRelease && cd ..
           cd admin && gradle assembleDebug && cd ..

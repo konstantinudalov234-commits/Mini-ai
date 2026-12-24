@@ -24,7 +24,6 @@ jobs:
           set -e
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-          # Папки
           mkdir -p client/app/src/main/java/com/miniai/app
           mkdir -p client/app/src/main/res/xml
           mkdir -p client/app/src/main/res/layout
@@ -33,23 +32,20 @@ jobs:
           mkdir -p admin/app/src/main/res/xml
           mkdir -p admin/app/src/main/res/layout
 
-          # index.html
           if [ -f index.html ]; then
             cp index.html client/app/src/main/assets/index.html
           else
             printf '%s\n' '<!DOCTYPE html><html><body><h1>MiniAI</h1></body></html>' > client/app/src/main/assets/index.html
           fi
 
-          # properties
           echo "sdk.dir=$ANDROID_HOME" > client/local.properties
           echo "sdk.dir=$ANDROID_HOME" > admin/local.properties
           echo "android.useAndroidX=true" > client/gradle.properties
           echo "android.useAndroidX=true" > admin/gradle.properties
 
-          # Ключ
           keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
 
-          # --- CLIENT SETTINGS / BUILD ---
+          # --- CLIENT ---
           printf '%s\n' \
             'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }' \
             'dependencyResolutionManagement {' \
@@ -79,7 +75,7 @@ jobs:
             '    applicationId "com.miniai.app"' \
             '    minSdk 24' \
             '    targetSdk 34' \
-            '    versionCode System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1' \
+            '    versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()' \
             '    versionName "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")' \
             '  }' \
             '  signingConfigs {' \

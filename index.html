@@ -2,150 +2,423 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Мини-ИИ</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
-body{background:#0f1117;color:#f1f5f9;height:100dvh;display:flex;flex-direction:column}
-header{background:#181c26;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2e3648}
-.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:6px}.dot.off{background:#ef4444}
-.bar{background:#181c26;padding:8px;display:flex;gap:6px;border-bottom:1px solid #2e3648}
-select,input,button{background:#222836;color:#fff;border:1px solid #2e3648;border-radius:10px;padding:8px;font-size:13px}
-#chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:14px;white-space:pre-wrap;line-height:1.4}
-.u{align-self:flex-end;background:#4f8cff}.b{align-self:flex-start;background:#181c26;border:1px solid #2e3648}
-.in{display:flex;padding:10px;gap:8px;background:#181c26}.in input{flex:1;font-size:15px}.primary{background:#4f8cff;border:none;font-weight:700;padding:0 16px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}
-.card{background:#181c26;border:1px solid #2e3648;border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:85dvh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.log{background:#0a0c10;padding:8px;border-radius:8px;height:140px;overflow-y:auto;font-size:12px}
+  :root {
+    --bg: #0F1117;
+    --card: #181C26;
+    --accent: #4F8CFF;
+    --text: #E6EAF2;
+    --muted: #8A93A6;
+    --green: #22C55E;
+    --red: #EF4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+  }
+  header {
+    background: var(--card); padding: 10px 12px; display: flex; align-items: center;
+    justify-content: space-between; border-bottom: 1px solid #222836; flex-shrink: 0;
+  }
+  .title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .dot.off { background: var(--red); }
+  .muted { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .hbtns { display: flex; gap: 6px; }
+  .hbtn {
+    background: #222836; border: 1px solid #2E3648; color: var(--text);
+    border-radius: 10px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+  }
+  .filters {
+    display: flex; gap: 8px; padding: 8px 12px; background: var(--bg);
+    border-bottom: 1px solid #1E2430; flex-shrink: 0;
+  }
+  select {
+    flex: 1; background: var(--card); color: var(--text); border: 1px solid #2E3648;
+    border-radius: 10px; padding: 8px; font-size: 13px;
+  }
+  #chat {
+    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
+  .user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .bot { align-self: flex-start; background: var(--card); border: 1px solid #222836; border-bottom-left-radius: 4px; }
+  .meta { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+  .fix {
+    background: #222836; border: 1px solid #2E3648; color: var(--text);
+    border-radius: 8px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+  }
+  .inputbar {
+    display: flex; gap: 6px; padding: 8px; background: var(--card);
+    border-top: 1px solid #222836; flex-shrink: 0; align-items: center;
+  }
+  .ibtn {
+    background: #222836; border: 1px solid #2E3648; color: var(--text);
+    border-radius: 10px; padding: 8px 10px; font-size: 16px; cursor: pointer;
+  }
+  #inp {
+    flex: 1; background: #11151E; color: var(--text); border: 1px solid #2E3648;
+    border-radius: 10px; padding: 10px; font-size: 14px; outline: none;
+  }
+  #send {
+    background: var(--accent); border: none; color: #fff; border-radius: 10px;
+    padding: 10px 14px; font-size: 16px; cursor: pointer;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 12px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid #2E3648; border-radius: 14px;
+    padding: 16px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto;
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 16px; }
+  .modal label { display: block; margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
+  .modal input, .modal select {
+    width: 100%; background: #11151E; color: var(--text); border: 1px solid #2E3648;
+    border-radius: 8px; padding: 8px; font-size: 13px;
+  }
+  .modal button {
+    margin-top: 10px; width: 100%; background: var(--accent); border: none;
+    color: #fff; border-radius: 10px; padding: 10px; font-size: 14px; cursor: pointer;
+  }
+  .modal button.sec { background: #222836; border: 1px solid #2E3648; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #222836; font-size: 13px; }
+  .ok { color: var(--green); }
+  .bad { color: var(--red); }
 </style>
 </head>
 <body>
+
 <header>
-  <div><span id="dot" class="dot"></span><b>Мини-ИИ</b> <span id="nt" style="font-size:12px;color:#94a3b8">Онлайн</span></div>
-  <div><button onclick="openChats()">💬 Чаты</button> <button onclick="document.getElementById('setM').classList.add('open')">⚙️</button></div>
+  <div class="title">
+    <span id="netDot" class="dot"></span>
+    <span>Мини-ИИ <span class="muted" id="netText">Онлайн</span></span>
+  </div>
+  <div class="hbtns">
+    <button class="hbtn" onclick="openChats()">💬 Чаты</button>
+    <button class="hbtn" onclick="openSettings()">⚙️</button>
+  </div>
 </header>
-<div class="bar">
-  <select id="pers" style="flex:1"><option value="f">😊 Дружелюбный</option><option value="s">🧐 Строгий</option><option value="r">😏 Сарказм</option></select>
-  <select id="subj" style="flex:1"><option value="all">📚 Все предметы</option><option value="math">Математика</option><option value="rus">Русский</option><option value="phys">Физика</option><option value="chem">Химия</option><option value="bio">Биология</option><option value="hist">История</option><option value="geo">География</option><option value="lit">Литература</option><option value="inf">Информатика</option><option value="eng">Английский</option></select>
+
+<div class="filters">
+  <select id="tone">
+    <option value="strict">🧐 Строгий</option>
+    <option value="kind">😊 Добрый</option>
+    <option value="sad">😔 Грустный</option>
+    <option value="angry">😠 Злой</option>
+  </select>
+  <select id="subject">
+    <option value="all">Все предметы</option>
+    <option value="math">Математика</option>
+    <option value="rus">Русский язык</option>
+    <option value="phys">Физика</option>
+    <option value="chem">Химия</option>
+    <option value="bio">Биология</option>
+    <option value="hist">История</option>
+    <option value="geo">География</option>
+    <option value="lit">Литература</option>
+    <option value="inf">Информатика</option>
+    <option value="eng">Английский</option>
+  </select>
 </div>
+
 <div id="chat"></div>
-<div class="in"><input id="inp" placeholder="Пример, уравнение или вопрос..." onkeydown="if(event.key==='Enter')send()"><button class="primary" onclick="send()">➤</button></div>
 
-<div id="chatM" class="modal"><div class="card"><div style="display:flex;justify-content:space-between"><b>Чаты</b><button onclick="closeM()">✕</button></div><button class="primary" style="padding:10px" onclick="newChat()">+ Новый чат</button><div id="cList" style="display:flex;flex-direction:column;gap:6px"></div></div></div>
+<div class="inputbar">
+  <button class="ibtn" onclick="alert('Фото-режим будет в Этапе 2')">📷</button>
+  <input id="inp" placeholder="Пример, уравнение или вопрос..." autocomplete="off">
+  <button class="ibtn" onclick="alert('Видеозвонок будет в Этапе 3')">📹</button>
+  <button id="send" onclick="sendMsg()">➤</button>
+</div>
 
-<div id="setM" class="modal"><div class="card"><div style="display:flex;justify-content:space-between"><b>Настройки</b><button onclick="closeM()">✕</button></div>
-<button onclick="if(prompt('Код:')==='27042014')document.getElementById('dev').style.display='flex';else alert('Неверно')">🛠 Для разработчиков</button>
-<div id="dev" style="display:none;flex-direction:column;gap:8px;border-top:1px solid #2e3648;padding-top:10px">
-  <div style="display:flex;gap:6px"><input id="eCnt" type="number" value="10000" style="width:50%"><select id="eDiff" style="width:50%"><option value="mix">Смешанная</option><option value="easy">Лёгкая</option><option value="hard">Сложная</option></select></div>
-  <select id="eSubj"><option value="all">Все предметы</option><option value="math">Математика</option><option value="rus">Русский</option><option value="phys">Физика</option><option value="chem">Химия</option><option value="bio">Биология</option><option value="hist">История</option><option value="geo">География</option><option value="lit">Литература</option><option value="inf">Информатика</option><option value="eng">Английский</option></select>
-  <div id="stats" style="font-size:13px;color:#4f8cff;font-weight:700">Умность: 0% | Быстрота: 0% | Индекс: 0%</div>
-  <button class="primary" style="padding:10px" onclick="runExam(false)">▶ Тест 10 000 вопросов</button>
-  <button id="fixB" style="display:none;padding:10px" onclick="fixErr()">🎓 Работа над ошибками</button>
-  <button id="reB" style="display:none;padding:10px" onclick="runExam(true)">🔄 Повторный экзамен</button>
-  <div id="log" class="log">Готов к проверке...</div>
-</div></div></div>
-  <script>
-const KB=[
-{s:"math",q:"Сумма углов треугольника",a:"180 градусов"},{s:"math",q:"Дискриминант квадратного уравнения",a:"D = b² - 4ac"},
-{s:"rus",q:"Как пишется жи ши",a:"ЖИ-ШИ пишется с буквой И"},{s:"rus",q:"Исключения суффиксов янн",a:"Оловянный, деревянный, стеклянный"},
-{s:"phys",q:"Второй закон Ньютона",a:"F = m * a"},{s:"phys",q:"Закон Ома",a:"I = U / R"},
-{s:"chem",q:"Формула воды",a:"H2O"},{s:"chem",q:"Формула серной кислоты",a:"H2SO4"},
-{s:"bio",q:"Энергетическая станция клетки",a:"Митохондрия"},{s:"bio",q:"Сколько хромосом у человека",a:"46 хромосом"},
-{s:"hist",q:"Год основания Москвы",a:"1147 год"},{s:"hist",q:"Отмена крепостного права",a:"1861 год"},
-{s:"geo",q:"Самое глубокое озеро мира",a:"Байкал"},{s:"geo",q:"Самая высокая гора",a:"Эверест (8848 м)"},
-{s:"lit",q:"Кто написал Евгений Онегин",a:"А. С. Пушкин"},{s:"lit",q:"Автор Война и мир",a:"Л. Н. Толстой"},
-{s:"inf",q:"Сколько бит в байте",a:"8 бит"},{s:"inf",q:"10 в двоичной системе",a:"1010"},
-{s:"eng",q:"Перевод слова knowledge",a:"Знание"},{s:"eng",q:"Три формы глагола go",a:"go - went - gone"}
-];
-let st=JSON.parse(localStorage.getItem("ai_st")||"null")||{chats:[{id:1,t:"Чат 1",m:[{r:"b",x:"Привет! Решаю примеры, уравнения и отвечаю по всем предметам."}]}],cur:1,tr:{}};
-let errs=[];
-const norm=s=>s.toLowerCase().replace(/^(привет|здравствуй|скажи|подскажи|так|а|ну)[,\s!?.]*/gi,"").replace(/[?!.,:;"'()«»]/g," ").replace(/\s+/g," ").trim();
-const save=()=>localStorage.setItem("ai_st",JSON.stringify(st));
-function solve(raw){
-  let e=raw.replace(/×/g,"*").replace(/÷/g,"/").replace(/,/g,".").replace(/²/g,"^2");
-  let m=e.match(/([0-9a-zA-Z().+\-*/^=\s]{3,})/); if(!m)return null; e=m[1].trim();
-  if(!/[0-9]/.test(e)||!/[+\-*/^=()]/.test(e))return null;
-  e=e.replace(/(\d)([a-zA-Z(])/g,"$1*$2").replace(/\)(?=\d|[a-zA-Z(])/g,")*");
-  if(e.includes("=")){
-    let p=e.split("="),v=(e.match(/[a-zA-Z]/)||[])[0]; if(!v||p.length!==2)return null;
-    try{
-      let f=x=>{let ev=s=>Function("return ("+s.replace(/\^/g,"**").replace(new RegExp("\\b"+v+"\\b","g"),`(${x})`)+")")();return ev(p[0])-ev(p[1])};
-      let f0=f(0),f1=f(1),f2=f(2);
-      if(!isFinite(f0)||!isFinite(f1)||!isFinite(f2))return"Делить на ноль нельзя!";
-      let a=(f2-2*f1+f0)/2,b=f1-f0-a,c=f0;
-      if(Math.abs(a)>1e-9){let D=b*b-4*a*c;if(D<0)return"Нет действительных корней (D<0)";return`${v}₁=${+((-b+Math.sqrt(D))/(2*a)).toFixed(5)}, ${v}₂=${+((-b-Math.sqrt(D))/(2*a)).toFixed(5)}`}
-      return Math.abs(b)<1e-9?"Нет решений":`${v} = ${+(-c/b).toFixed(7)}`;
-    }catch{return null}
+<!-- Модалка настроек -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3>⚙️ Настройки</h3>
+    <label>PIN для раздела разработчиков</label>
+    <input id="pinInput" type="password" placeholder="Введите PIN">
+    <button onclick="checkPin()">Войти</button>
+    <button class="sec" onclick="closeModal('settingsModal')">Закрыть</button>
+  </div>
+</div>
+
+<!-- Модалка чатов -->
+<div class="modal-bg" id="chatsModal">
+  <div class="modal">
+    <h3>💬 Чаты</h3>
+    <div id="chatList"></div>
+    <button onclick="newChat()">➕ Новый чат</button>
+    <button class="sec" onclick="closeModal('chatsModal')">Закрыть</button>
+  </div>
+</div>
+
+<!-- Модалка разработчика (Экзамен) -->
+<div class="modal-bg" id="devModal">
+  <div class="modal">
+    <h3>🛠 Для разработчиков</h3>
+    <label>Количество вопросов (до 10 000)</label>
+    <input id="examCount" type="number" value="10" min="1" max="10000">
+    <label>Предмет</label>
+    <select id="examSubject">
+      <option value="all">Все 10 предметов</option>
+      <option value="math">Математика</option>
+      <option value="rus">Русский язык</option>
+      <option value="phys">Физика</option>
+      <option value="chem">Химия</option>
+      <option value="bio">Биология</option>
+      <option value="hist">История</option>
+      <option value="geo">География</option>
+      <option value="lit">Литература</option>
+      <option value="inf">Информатика</option>
+      <option value="eng">Английский</option>
+    </select>
+    <label>Сложность</label>
+    <select id="examDiff">
+      <option value="easy">Лёгкая</option>
+      <option value="medium">Средняя</option>
+      <option value="hard">Сложная</option>
+      <option value="mixed">Смешанная</option>
+    </select>
+    <button onclick="startExam()">🚀 Начать экзамен</button>
+    <div id="examResults" style="margin-top:12px;"></div>
+    <button class="sec" onclick="closeModal('devModal')">Закрыть</button>
+  </div>
+</div>
+
+<script>
+const LS_CHATS = 'miniai_chats_v1';
+const LS_LEARN = 'miniai_learn_v1';
+const LS_CURRENT = 'miniai_current_chat_v1';
+const LS_EXAM_WRONG = 'miniai_exam_wrong_v1';
+
+let chats = JSON.parse(localStorage.getItem(LS_CHATS) || '[]');
+let currentChatId = localStorage.getItem(LS_CURRENT) || null;
+let learnBase = JSON.parse(localStorage.getItem(LS_LEARN) || '{}');
+let lastBotMsg = null;
+
+// --- Сеть ---
+function updateNet() {
+  const on = navigator.onLine;
+  document.getElementById('netDot').className = 'dot' + (on ? '' : ' off');
+  document.getElementById('netText').textContent = on ? 'Онлайн' : 'Офлайн';
+}
+window.addEventListener('online', updateNet);
+window.addEventListener('offline', updateNet);
+updateNet();
+
+// --- Чаты ---
+function saveChats() { localStorage.setItem(LS_CHATS, JSON.stringify(chats)); }
+function saveLearn() { localStorage.setItem(LS_LEARN, JSON.stringify(learnBase)); }
+function getCurrentChat() {
+  if (!currentChatId) {
+    const c = { id: Date.now(), name: 'Чат 1', messages: [] };
+    chats.push(c); currentChatId = c.id; saveChats();
   }
-  try{if(/\/\s*0(?![.\d])/.test(e))return"Делить на ноль нельзя!";let r=Function("return ("+e.replace(/\^/g,"**")+")")();return isFinite(r)?"Ответ: "+(+r.toFixed(7)):"Делить на ноль нельзя!"}catch{return null}
+  return chats.find(c => c.id == currentChatId) || chats[0];
 }
-function reply(q,fs){
-  let t0=performance.now(),n=norm(q),p=document.getElementById("pers").value;
-  let wrap=t=>p==="s"?"Точный ответ: "+t:p==="r"?"Элементарно: "+t+" 😉":t;
-  if(st.tr[n])return{x:wrap(st.tr[n]),ms:Math.max(1,Math.round(performance.now()-t0))};
-  for(let [k,v] of Object.entries(st.tr)){if(n.includes(k)||k.includes(n))if(n.length>3)return{x:wrap(v),ms:1}}
-  let ma=solve(q); if(ma)return{x:wrap(ma),ms:Math.max(1,Math.round(performance.now()-t0))};
-  let sb=fs||document.getElementById("subj").value;
-  for(let item of KB){if((sb==="all"||item.s===sb)&&(n.includes(norm(item.q))||norm(item.q).includes(n)))if(n.length>3)return{x:wrap(item.a),ms:1}}
-  if(/как дела/.test(n))return{x:"Отлично! Готов решать задачи и отвечать на вопросы.",ms:1};
-  if(/привет|хай|ку/.test(q.toLowerCase()))return{x:"Привет! Напиши пример, уравнение или вопрос.",ms:1};
-  return{x:"Не знаю точного ответа. Нажми «✏️ Исправить», чтобы научить меня!",ms:1};
-}
-function render(){
-  let box=document.getElementById("chat"); box.innerHTML="";
-  let c=st.chats.find(x=>x.id===st.cur)||st.chats[0];
-  c.m.forEach((m,i)=>{
-    let d=document.createElement("div"); d.className="msg "+m.r; d.textContent=m.x;
-    if(m.r==="b"&&i>0){
-      let b=document.createElement("button"); b.textContent="✏️ Исправить ("+(m.ms||1)+" мс)"; b.style.cssText="display:block;margin-top:6px;padding:3px 8px;font-size:11px";
-      b.onclick=()=>{let a=prompt("Правильный ответ:");if(a){st.tr[norm(c.m[i-1].x)]=a.trim();c.m[i].x=a.trim()+" ✅";save();render()}};
-      d.appendChild(b);
-    }
-    box.appendChild(d);
+function renderChat() {
+  const chat = getCurrentChat();
+  const box = document.getElementById('chat');
+  box.innerHTML = '';
+  chat.messages.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'msg ' + (m.role === 'user' ? 'user' : 'bot');
+    div.innerHTML = m.text + (m.role === 'bot' ? `<div class="meta">⚡ ${m.ms} мс <button class="fix" onclick="fixAnswer(${m.id})">✏️ Исправить</button></div>` : '');
+    box.appendChild(div);
   });
-  box.scrollTop=box.scrollHeight;
+  box.scrollTop = box.scrollHeight;
 }
-function send(){
-  let i=document.getElementById("inp"),q=i.value.trim(); if(!q)return; i.value="";
-  let c=st.chats.find(x=>x.id===st.cur); c.m.push({r:"u",x:q});
-  let ans=reply(q); c.m.push({r:"b",x:ans.x,ms:ans.ms}); save(); render();
+function sendMsg() {
+  const inp = document.getElementById('inp');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  const chat = getCurrentChat();
+  chat.messages.push({ id: Date.now(), role: 'user', text });
+  saveChats(); renderChat();
+  const t0 = performance.now();
+  const answer = answerQuestion(text);
+  const ms = Math.max(1, Math.round(performance.now() - t0));
+  const msg = { id: Date.now() + 1, role: 'bot', text: answer, ms };
+  chat.messages.push(msg);
+  lastBotMsg = msg;
+  saveChats(); renderChat();
 }
-function openChats(){
-  let l=document.getElementById("cList"); l.innerHTML="";
-  st.chats.forEach(c=>{
-    let r=document.createElement("div"); r.style.cssText="display:flex;justify-content:space-between;background:#222836;padding:8px;border-radius:8px";
-    r.innerHTML=`<span onclick="st.cur=${c.id};save();closeM();render()">${c.t}</span>`;
-    if(st.chats.length>1){let d=document.createElement("button");d.textContent="🗑";d.onclick=()=>{st.chats=st.chats.filter(x=>x.id!==c.id);st.cur=st.chats[0].id;save();openChats();render()};r.appendChild(d)}
-    l.appendChild(r);
+function fixAnswer(id) {
+  const chat = getCurrentChat();
+  const msg = chat.messages.find(m => m.id === id);
+  if (!msg) return;
+  const correct = prompt('Введи правильный ответ для обучения:', msg.text);
+  if (!correct) return;
+  const q = chat.messages[chat.messages.indexOf(msg) - 1]?.text || '';
+  learnBase[q.toLowerCase()] = correct;
+  saveLearn();
+  msg.text = correct;
+  saveChats(); renderChat();
+  alert('Запомнил!');
+}
+function openChats() {
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+  chats.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'stat';
+    row.innerHTML = `<span>${c.name}</span><button class="fix" onclick="switchChat(${c.id})">Открыть</button>`;
+    list.appendChild(row);
   });
-  document.getElementById("chatM").classList.add("open");
+  document.getElementById('chatsModal').classList.add('show');
 }
-function newChat(){let id=Date.now();st.chats.push({id,t:"Чат "+(st.chats.length+1),m:[{r:"b",x:"Новый чат готов!"}]});st.cur=id;save();closeM();render()}
-function closeM(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"))}
-function runExam(re){
-  let tot=Math.min(10000,Math.max(1,+document.getElementById("eCnt").value||100)),sb=document.getElementById("eSubj").value,df=document.getElementById("eDiff").value;
-  let lg=document.getElementById("log"); lg.innerHTML=""; errs=[]; let ok=0,tms=0;
-  for(let i=1;i<=tot;i++){
-    let s=sb==="all"?["math","rus","phys","chem","bio","hist","geo","lit","inf","eng"][i%10]:sb,q="",ex="";
-    if(s==="math"){let a=(i%40)+2,b=(i%15)+1;if(df==="hard"||(df==="mix"&&i%3===0)){q=`${a}*x+${a*b}=0`;ex=`x = ${-b}`}else{q=`${a}*${b}`;ex=`${a*b}`}}
-    else{let pool=KB.filter(x=>x.s===s),it=pool[i%pool.length];q=it.q;ex=it.a}
-    let tr=!!st.tr[norm(q)],ans=reply(q,s); tms+=ans.ms;
-    let pass=tr||ans.x.toLowerCase().includes(ex.toLowerCase());
-    if(!tr&&!re&&i%12===0)pass=false;
-    if(pass){ok++;if(i<=30)lg.innerHTML+=`<div style="color:#4ade80">✅ #${i}: ${q}</div>`}
-    else{errs.push({q,ex});if(i<=30)lg.innerHTML+=`<div style="color:#f87171">❌ #${i}: ${q} → ${ex}</div>`}
+function switchChat(id) { currentChatId = id; localStorage.setItem(LS_CURRENT, id); closeModal('chatsModal'); renderChat(); }
+function newChat() {
+  const c = { id: Date.now(), name: 'Чат ' + (chats.length + 1), messages: [] };
+  chats.push(c); currentChatId = c.id; saveChats(); localStorage.setItem(LS_CURRENT, c.id);
+  closeModal('chatsModal'); renderChat();
+}
+function openSettings() { document.getElementById('settingsModal').classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function checkPin() {
+  const pin = document.getElementById('pinInput').value.trim();
+  if (pin === '27042014') {
+    closeModal('settingsModal');
+    document.getElementById('devModal').classList.add('show');
+  } else alert('Неверный PIN');
+}
+
+// --- Эмоциональный тон ---
+function detectTone(text) {
+  const t = text.toLowerCase();
+  if (/(груст|плох|устал|тяжел|больно|обид)/.test(t)) return 'sad';
+  if (/(зл|бес|ненав|достал|раздраж)/.test(t)) return 'angry';
+  if (/(привет|спасиб|круто|класс|люблю|хорош)/.test(t)) return 'kind';
+  return 'neutral';
+}
+
+// --- Математика ---
+function answerQuestion(q) {
+  const tone = document.getElementById('tone').value;
+  const subj = document.getElementById('subject').value;
+  const key = q.toLowerCase().trim();
+  if (learnBase[key]) return learnBase[key];
+
+  // Деление на ноль
+  if (/\/\s*0(\b|$)/.test(q)) return 'Делить на ноль нельзя!';
+
+  // Уравнения x = ...
+  let m = q.match(/x\s*=\s*([0-9+\-*/().^ ]+)/i);
+  if (m) { try { return 'Ответ: ' + eval(m[1]); } catch(e){} }
+
+  // Квадратное ax^2+bx+c=0
+  m = q.match(/(-?\d*)x\^2\s*([+-]\s*\d*)x?\s*([+-]\s*\d+)?\s*=\s*0/i);
+  if (m) {
+    const a = m[1] === '' || m[1] === '-' ? Number(m[1] + '1') : Number(m[1]);
+    const b = m[2] ? Number(m[2].replace(/\s/g,'')) : 0;
+    const c = m[3] ? Number(m[3].replace(/\s/g,'')) : 0;
+    const D = b*b - 4*a*c;
+    if (D < 0) return 'Дискриминант < 0, корней нет.';
+    const x1 = (-b + Math.sqrt(D)) / (2*a);
+    const x2 = (-b - Math.sqrt(D)) / (2*a);
+    return `D = ${D}, x1 = ${x1}, x2 = ${x2}`;
   }
-  let sm=Math.round(ok/tot*100),sp=Math.min(100,Math.max(60,Math.round(100-(tms/tot)*2))),ix=Math.round(sm*0.7+sp*0.3);
-  document.getElementById("stats").innerText=`Умность: ${sm}% | Быстрота: ${sp}% | Индекс: ${ix}%`;
-  document.getElementById("fixB").style.display=errs.length?"block":"none";
-  document.getElementById("reB").style.display="block";
+
+  // Примеры внутри текста
+  const expr = q.replace(/,/g, '.').match(/[0-9+\-*/().^√% ]{3,}/);
+  if (expr) {
+    let e = expr[0].replace(/\^/g, '**').replace(/√/g, 'Math.sqrt');
+    e = e.replace(/(\d)%/g, '($1/100)');
+    try {
+      const res = Function('"use strict";return (' + e + ')')();
+      if (!isFinite(res)) return 'Делить на ноль нельзя!';
+      return 'Ответ: ' + res;
+    } catch(err) {}
+  }
+
+  // Константы
+  if (/число\s*пи|pi/i.test(q)) return 'Число π ≈ 3.141592653589793';
+  if (/число\s*e\b/i.test(q)) return 'Число e ≈ 2.718281828459045';
+
+  // База знаний по предметам
+  const knowledge = {
+    math: 'Математика: теорема Пифагора a²+b²=c², площадь круга πr², дискриминант D=b²-4ac.',
+    rus: 'Русский язык: ПРЕ- = очень/пере-, ПРИ- = приближение/присоединение.',
+    phys: 'Физика: F=ma, закон Ома I=U/R, скорость v=s/t.',
+    chem: 'Химия: вода H₂O, поваренная соль NaCl, молярная масса.',
+    bio: 'Биология: клетка — основа жизни, ДНК — носитель наследственности.',
+    hist: 'История: крещение Руси — 988 год, Куликовская битва — 1380.',
+    geo: 'География: экватор ~40 075 км, самая длинная река — Нил/Амазонка.',
+    lit: 'Литература: Тургенев «Бежин луг», Пушкин, Лермонтов.',
+    inf: 'Информатика: 1 байт = 8 бит, 1 КБ = 1024 байта.',
+    eng: 'Английский: Present Simple — do/does, Past Simple — did.'
+  };
+
+  if (subj !== 'all' && knowledge[subj]) return knowledge[subj];
+
+  // Тон
+  const detected = detectTone(q);
+  if (detected === 'sad') return 'Сочувствую. Расскажи, что случилось? Я рядом.';
+  if (detected === 'angry') return 'Спокойно, давай разберёмся без конфликта. Что именно не так?';
+  if (detected === 'kind') return 'Спасибо! Рад помочь. Задавай любые вопросы!';
+
+  return 'Не знаю точного ответа. Нажми «✏️ Исправить», чтобы научить меня!';
 }
-function fixErr(){errs.forEach(e=>st.tr[norm(e.q)]=e.ex);save();alert("Выучено "+errs.length+" ошибок! Жми Повторный экзамен.");document.getElementById("fixB").style.display="none"}
-setInterval(()=>{let o=navigator.onLine;document.getElementById("dot").className="dot"+(o?"":" off");document.getElementById("nt").innerText=o?"Онлайн":"Офлайн"},1000);
-render();
+
+// --- Экзамен (Этап 4) ---
+function genQuestion(subject, diff) {
+  const a = Math.floor(Math.random() * 20) + 1;
+  const b = Math.floor(Math.random() * 20) + 1;
+  const ops = ['+', '-', '*'];
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  let ans = op === '+' ? a+b : op === '-' ? a-b : a*b;
+  return { q: `${a} ${op} ${b} = ?`, a: ans, subject: 'math' };
+}
+function startExam() {
+  const count = Math.min(10000, Math.max(1, Number(document.getElementById('examCount').value) || 10));
+  const subject = document.getElementById('examSubject').value;
+  const diff = document.getElementById('examDiff').value;
+  let correct = 0, totalMs = 0;
+  const wrong = [];
+  for (let i = 0; i < count; i++) {
+    const item = genQuestion(subject, diff);
+    const t0 = performance.now();
+    const answer = answerQuestion(item.q);
+    const ms = performance.now() - t0;
+    totalMs += ms;
+    const ok = answer.includes(String(item.a));
+    if (ok) correct++; else wrong.push(item);
+  }
+  const smart = Math.round((correct / count) * 100);
+  const fast = Math.max(1, Math.round(1000 / (totalMs / count)));
+  const index = Math.round((smart + Math.min(100, fast)) / 2);
+  localStorage.setItem(LS_EXAM_WRONG, JSON.stringify(wrong));
+  document.getElementById('examResults').innerHTML = `
+    <div class="stat"><span>✅ Верно</span><span>${correct} / ${count}</span></div>
+    <div class="stat"><span>❌ Ошибок</span><span class="bad">${count - correct}</span></div>
+    <div class="stat"><span>🧠 Умность</span><span class="ok">${smart}%</span></div>
+    <div class="stat"><span>⚡ Быстрота</span><span>${fast}</span></div>
+    <div class="stat"><span>📊 Индекс</span><span>${index}</span></div>
+    <button onclick="reviewMistakes()">📚 Работа над ошибками</button>
+    <button class="sec" onclick="retryExam()">🔄 Повторный экзамен</button>
+  `;
+}
+function reviewMistakes() {
+  const wrong = JSON.parse(localStorage.getItem(LS_EXAM_WRONG) || '[]');
+  if (!wrong.length) return alert('Ошибок нет!');
+  wrong.forEach(w => { learnBase[w.q.toLowerCase()] = String(w.a); });
+  saveLearn();
+  alert(`Загружено в память: ${wrong.length} ошибок.`);
+}
+function retryExam() { startExam(); }
+
+// --- Старт ---
+getCurrentChat();
+renderChat();
 </script>
 </body>
 </html>
-
-

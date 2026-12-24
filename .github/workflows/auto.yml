@@ -43,149 +43,164 @@ jobs:
 
           keytool -genkeypair -v -keystore client/app/release.jks -alias miniai -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MiniAI, O=App, C=RU"
 
-          cat > client/settings.gradle << 'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement {
-            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-            repositories { google(); mavenCentral() }
-          }
-          rootProject.name = "MiniAI"
-          include ':app'
-          EOF
+          # --- CLIENT ---
+          printf '%s\n' \
+            'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }' \
+            'dependencyResolutionManagement {' \
+            '  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)' \
+            '  repositories { google(); mavenCentral() }' \
+            '}' \
+            'rootProject.name = "MiniAI"' \
+            'include ":app"' \
+            > client/settings.gradle
 
-          cat > client/build.gradle << 'EOF'
-          plugins {
-            id 'com.android.application' version '8.5.0' apply false
-            id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
-          }
-          EOF
+          printf '%s\n' \
+            'plugins {' \
+            '  id "com.android.application" version "8.5.0" apply false' \
+            '  id "org.jetbrains.kotlin.android" version "1.9.24" apply false' \
+            '}' \
+            > client/build.gradle
 
-          cat > client/app/build.gradle << 'EOF'
-          plugins {
-            id 'com.android.application'
-            id 'org.jetbrains.kotlin.android'
-          }
-          android {
-            namespace 'com.miniai.app'
-            compileSdk 34
-            defaultConfig {
-              applicationId "com.miniai.app"
-              minSdk 24
-              targetSdk 34
-              versionCode System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-              versionName "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
-            }
-            signingConfigs {
-              release {
-                storeFile file("release.jks")
-                storePassword "123456"
-                keyAlias "miniai"
-                keyPassword "123456"
-              }
-            }
-            buildTypes {
-              release {
-                signingConfig signingConfigs.release
-                minifyEnabled false
-              }
-            }
-            buildFeatures { buildConfig true }
-            compileOptions {
-              sourceCompatibility JavaVersion.VERSION_17
-              targetCompatibility JavaVersion.VERSION_17
-            }
-            kotlinOptions { jvmTarget = '17' }
-          }
-          dependencies {
-            implementation 'androidx.core:core-ktx:1.13.1'
-            implementation 'androidx.appcompat:appcompat:1.7.0'
-          }
-          EOF
+          printf '%s\n' \
+            'plugins {' \
+            '  id "com.android.application"' \
+            '  id "org.jetbrains.kotlin.android"' \
+            '}' \
+            'android {' \
+            '  namespace "com.miniai.app"' \
+            '  compileSdk 34' \
+            '  defaultConfig {' \
+            '    applicationId "com.miniai.app"' \
+            '    minSdk 24' \
+            '    targetSdk 34' \
+            '    versionCode System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1' \
+            '    versionName "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")' \
+            '  }' \
+            '  signingConfigs {' \
+            '    release {' \
+            '      storeFile file("release.jks")' \
+            '      storePassword "123456"' \
+            '      keyAlias "miniai"' \
+            '      keyPassword "123456"' \
+            '    }' \
+            '  }' \
+            '  buildTypes {' \
+            '    release {' \
+            '      signingConfig signingConfigs.release' \
+            '      minifyEnabled false' \
+            '    }' \
+            '  }' \
+            '  buildFeatures { buildConfig true }' \
+            '  compileOptions {' \
+            '    sourceCompatibility JavaVersion.VERSION_17' \
+            '    targetCompatibility JavaVersion.VERSION_17' \
+            '  }' \
+            '  kotlinOptions { jvmTarget = "17" }' \
+            '}' \
+            'dependencies {' \
+            '  implementation "androidx.core:core-ktx:1.13.1"' \
+            '  implementation "androidx.appcompat:appcompat:1.7.0"' \
+            '}' \
+            > client/app/build.gradle
 
-          cat > client/app/src/main/AndroidManifest.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
-            <application
-              android:allowBackup="true"
-              android:label="MiniAI"
-              android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
-              <activity android:name=".MainActivity" android:exported="true">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android.intent.category.LAUNCHER" />
-                </intent-filter>
-              </activity>
-              <provider
-                android:name="androidx.core.content.FileProvider"
-                android:authorities="${applicationId}.fileprovider"
-                android:exported="false"
-                android:grantUriPermissions="true">
-                <meta-data
-                  android:name="android.support.FILE_PROVIDER_PATHS"
-                  android:resource="@xml/file_paths" />
-              </provider>
-            </application>
-          </manifest>
-          EOF
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="utf-8"?>' \
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' \
+            '  <uses-permission android:name="android.permission.INTERNET" />' \
+            '  <application' \
+            '    android:allowBackup="true"' \
+            '    android:label="MiniAI"' \
+            '    android:theme="@style/Theme.AppCompat.Light.DarkActionBar">' \
+            '    <activity android:name=".MainActivity" android:exported="true">' \
+            '      <intent-filter>' \
+            '        <action android:name="android.intent.action.MAIN" />' \
+            '        <category android:name="android.intent.category.LAUNCHER" />' \
+            '      </intent-filter>' \
+            '    </activity>' \
+            '    <provider' \
+            '      android:name="androidx.core.content.FileProvider"' \
+            '      android:authorities="${applicationId}.fileprovider"' \
+            '      android:exported="false"' \
+            '      android:grantUriPermissions="true">' \
+            '      <meta-data' \
+            '        android:name="android.support.FILE_PROVIDER_PATHS"' \
+            '        android:resource="@xml/file_paths" />' \
+            '    </provider>' \
+            '  </application>' \
+            '</manifest>' \
+            > client/app/src/main/AndroidManifest.xml
 
-          cat > client/app/src/main/res/xml/file_paths.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <paths xmlns:android="http://schemas.android.com/apk/res/android">
-            <external-files-path name="downloads" path="Download/" />
-          </paths>
-          EOF
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="utf-8"?>' \
+            '<paths xmlns:android="http://schemas.android.com/apk/res/android">' \
+            '  <external-files-path name="downloads" path="Download/" />' \
+            '</paths>' \
+            > client/app/src/main/res/xml/file_paths.xml
 
+          echo '...BASE64_КЛИЕНТ...' | base64 -d > client/app/src/main/java/com/miniai/app/MainActivity.kt
+
+          # --- ADMIN ---
           cp client/settings.gradle admin/settings.gradle
           cp client/build.gradle admin/build.gradle
 
-          cat > admin/app/build.gradle << 'EOF'
-          plugins {
-            id 'com.android.application'
-            id 'org.jetbrains.kotlin.android'
-          }
-          android {
-            namespace 'com.miniai.admin'
-            compileSdk 34
-            defaultConfig {
-              applicationId "com.miniai.admin"
-              minSdk 24
-              targetSdk 34
-              versionCode 1
-              versionName "1.0"
-            }
-            compileOptions {
-              sourceCompatibility JavaVersion.VERSION_17
-              targetCompatibility JavaVersion.VERSION_17
-            }
-            kotlinOptions { jvmTarget = '17' }
-          }
-          dependencies {
-            implementation 'androidx.core:core-ktx:1.13.1'
-            implementation 'androidx.appcompat:appcompat:1.7.0'
-          }
-          EOF
+          printf '%s\n' \
+            'plugins {' \
+            '  id "com.android.application"' \
+            '  id "org.jetbrains.kotlin.android"' \
+            '}' \
+            'android {' \
+            '  namespace "com.miniai.admin"' \
+            '  compileSdk 34' \
+            '  defaultConfig {' \
+            '    applicationId "com.miniai.admin"' \
+            '    minSdk 24' \
+            '    targetSdk 34' \
+            '    versionCode 1' \
+            '    versionName "1.0"' \
+            '  }' \
+            '  compileOptions {' \
+            '    sourceCompatibility JavaVersion.VERSION_17' \
+            '    targetCompatibility JavaVersion.VERSION_17' \
+            '  }' \
+            '  kotlinOptions { jvmTarget = "17" }' \
+            '}' \
+            'dependencies {' \
+            '  implementation "androidx.core:core-ktx:1.13.1"' \
+            '  implementation "androidx.appcompat:appcompat:1.7.0"' \
+            '}' \
+            > admin/app/build.gradle
 
-          cat > admin/app/src/main/AndroidManifest.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
-            <application
-              android:allowBackup="true"
-              android:label="MiniAI Admin"
-              android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
-              <activity android:name=".MainActivity" android:exported="true">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android.intent.category.LAUNCHER" />
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOF
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="utf-8"?>' \
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' \
+            '  <uses-permission android:name="android.permission.INTERNET" />' \
+            '  <application' \
+            '    android:allowBackup="true"' \
+            '    android:label="MiniAI Admin"' \
+            '    android:theme="@style/Theme.AppCompat.Light.DarkActionBar">' \
+            '    <activity android:name=".MainActivity" android:exported="true">' \
+            '      <intent-filter>' \
+            '        <action android:name="android.intent.action.MAIN" />' \
+            '        <category android:name="android.intent.category.LAUNCHER" />' \
+            '      </intent-filter>' \
+            '    </activity>' \
+            '  </application>' \
+            '</manifest>' \
+            > admin/app/src/main/AndroidManifest.xml
 
-          # Base64-код для MainActivity.kt (клиент)
-          echo 'cGFja2FnZSBjb20ubWluaWFpLmFwcAoKaW1wb3J0IGFuZHJvaWQuYW5ub3RhdGlvbi5TdXBwcmVzc0xpbnQKaW1wb3J0IGFuZHJvaWQuYXBwLioKaW1wb3J0IGFuZHJvaWQuY29udGVudC4qCmltcG9ydCBhbmRyb2lkLm5ldC5VcmkKaW1wb3J0IGFuZHJvaWQub3MuKglpbXBvcnQgYW5kcm9pZC5wcm92aWRlci5TZXR0aW5ncwppbXBvcnQgYW5kcm9pZC53ZWJraXQuKgppbXBvcnQgYW5kcm9pZC53aWRnZXQuVG9hc3QKaW1wb3J0IGFuZHJvaWR4LmFjdGl2aXR5Lk9uQmFja1ByZXNzZWRDYWxsYmFjawppbXBvcnQgYW5kcm9pZHguYXBwY29tcGF0LmFwcC5BcHBDb21wYXRBY3Rpdml0eQppbXBvcnQgYW5kcm9pZHguY29yZS5jb250ZW50LioKaW1wb3J0IG9yZy5qc29uLkpTT05PYmplY3QKaW1wb3J0IGphdmEuaW8uRmlsZQppbXBvcnQgamF2YS5uZXQuKgppbXBvcnQga290bGluLmNvbmN1cnJlbnQudGhyZWFkCgpjbGFzcyBNYWluQWN0aXZpdHkgOiBBcHBDb21wYXRBY3Rpdml0eSgpIHsKICAgIHByaXZhdGUgdmFsIGdpdGh1YlJlcG8gPSAia29uc3RhbnRpbnVkYWxvdjIzNC1jb21taXRzL01pbmktYWkiCiAgICBwcml2YXRlIGxhdGVpbml0IHZhciB3ZWJWZXc6IFdlYlZpZXcKICAgIHByaXZhdGUgdmFyIHBlbmRpbmdBcGtVcmw6IFN0cmluZz8gPSBudWxsCiAgICBwcml2YXRlIHZhciB1cGRhdGVEaWFsb2c6IEFsZXJ0RGlhbG9nPyA9IG51bGwKICAgIHByaXZhdGUgdmFyIGRvd25sb2FkSWQ6IExvbmcgPSAtMUwKCiAgICBwcml2YXRlIHZhbCBkb3dubG9hZFJlY2VpdmVyID0gb2JqZWN0IDogQnJvYWRjYXN0UmVjZWl2ZXIoKSB7CiAgICAgICAgb3ZlcnJpZGUgZnVuIG9uUmVjZWl2ZShjb250ZXh0OiBDb250ZXh0LCBpbnRlbnQ6IEludGVudCkgewogICAgICAgICAgICBpZiAoaW50ZW50LmdldExvbmdFeHRyYShEb3dubG9hZE1hbmFnZXIuRVhUUkFfRE9XTkxPQURfSUQsIC0xTCkgPT0gZG93bmxvYWRJZCkKICAgICAgICAgICAgICAgIGluc3RhbGxEb3dubG9hZGVkQXBrKCkKICAgICAgICB9CiAgICB9CgogICAgQFN1cHByZXNzTGludCgiU2V0SmF2YVNjcmlwdEVuYWJsZWQiKQogICAgb3ZlcnJpZGUgZnVuIG9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZTogQnVuZGxlPykgewogICAgICAgIHN1cGVyLm9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZSkKICAgICAgICB3ZWJWZXcgPSBXZWJWaWV3KHRoaXMpLmFwcGx5IHsKICAgICAgICAgICAgc2V0dGluZ3MuamF2YVNjcmlwdEVuYWJsZWQgPSB0cnVlCiAgICAgICAgICAgIHNldHRpbmdzLmRvbVN0b3JhZ2VFbmFibGVkID0gdHJ1ZQogICAgICAgICAgICBzZXR0aW5ncy5hbGxvd0ZpbGVBY2Nlc3MgPSB0cnVlCiAgICAgICAgICAgIHdlYlZpZXdDbGllbnQgPSBXZWJWaWV3Q2xpZW50KCkKICAgICAgICAgICAgd2ViQ2hyb21lQ2xpZW50ID0gV2ViQ2hyb21lQ2xpZW50KCkKICAgICAgICAgICAgbG9hZFVybCgiZmlsZTovLy9hbmRyb2lkX2Fzc2V0L2luZGV4Lmh0bWwiKQogICAgICAgIH0KICAgICAgICBzZXRDb250ZW50Vmlldyh3ZWJWZXcpCiAgICAgICAgb25CYWNrUHJlc3NlZERpc3BhdGNoZXIuYWRkQ2FsbGJhY2sodGhpcywgb2JqZWN0IDogT25CYWNrUHJlc3NlZENhbGxiYWNrKHRydWUpIHsKICAgICAgICAgICAgb3ZlcnJpZGUgZnVuIGhhbmRsZU9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgICAgICAgICBpZiAodXBkYXRlRGlhbG9nPy5pc1Nob3dpbmcgPT0gdHJ1ZSkgcmV0dXJuCiAgICAgICAgICAgICAgICBpZiAod2ViVmlldy5jYW5Hb0JhY2soKSkgd2ViVmlldy5nb0JhY2soKSBlbHNlIGZpbmlzaCgpCiAgICAgICAgICAgIH0KICAgICAgICB9KQogICAgICAgIENvbnRleHRDb21wYXQucmVnaXN0ZXJSZWNlaXZlcigKICAgICAgICAgICAgdGhpcywKICAgICAgICAgICAgZG93bmxvYWRSZWNlaXZlciwKICAgICAgICAgICAgSW50ZW50RmlsdGVyKERvd25sb2FkTWFuYWdlci5BQ1RJT05fRE9XTkxPQURfQ09NUExFVEUpLAogICAgICAgICAgICBDb250ZXh0Q29tcGF0LlJFQ0VJVkVSX0VYUE9SVEVECiAgICAgICAgKQogICAgICAgIGNoZWNrRm9yVXBkYXRlcygpCiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIG9uUmVzdW1lKCkgewogICAgICAgIHN1cGVyLm9uUmVzdW1lKCkKICAgICAgICBpZiAocGVuZGluZ0Fwa1VybCAhPSBudWxsICYmIGNhbkluc3RhbGxQYWNrYWdlcygpKSB7CiAgICAgICAgICAgIHZhbCB1cmwgPSBwZW5kaW5nQXBqVXJsISE7IHBlbmRpbmdBcGtVcmwgPSBudWxsCiAgICAgICAgICAgIHN0YXJ0RG93bmxvYWQodXJsKQogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIGZ1biBjaGVja0ZvclVwZGF0ZXMoKSB7CiAgICAgICAgdGhyZWFkIHsKICAgICAgICAgICAgdHJ5IHsKICAgICAgICAgICAgICAgIHZhbCBhcGlCYXNlID0gImh0dHBzOi8vYXBpLmdpdGh1Yi5jb20vcmVwb3MvIgogICAgICAgICAgICAgICAgdmFsIGNvbm4gPSAoVVJMKGFwaUJhc2UgKyBnaXRodWJSZXBvICsgIi9yZWxlYXNlcy9sYXRlc3QiKS5vcGVuQ29ubmVjdGlvbigpIGFzIEh0dHBVUkxDb25uZWN0aW9uKS5hcHBseSB7CiAgICAgICAgICAgICAgICAgICAgc2V0UmVxdWVzdFByb3BlcnR5KCJBY2NlcHQiLCAiYXBwbGljYXRpb24vdm5kLmdpdGh1Yi52Mytqc29uIikKICAgICAgICAgICAgICAgICAgICBjb25uZWN0VGltZW91dCA9IDcwMDAKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIGlmIChjb25uLnJlc3BvbnNlQ29kZSA9PSAyMDApIHsKICAgICAgICAgICAgICAgICAgICB2YWwganNvbiA9IEpTT05PYmplY3QoY29ubi5pbnB1dFN0cmVhbS5idWZmZXJlZFJlYWRlcigpLnJlYWRUZXh0KCkpCiAgICAgICAgICAgICAgICAgICAgdmFsIHJlbW90ZVZlcnNpb24gPSBqc29uLm9wdFN0cmluZygidGFnX25hbWUiLCAidjEiKS5yZXBsYWNlKCJ2IiwgIiIsIHRydWUpLnRvSW50T3JOdWxsKCkgPzogMQogICAgICAgICAgICAgICAgICAgIHZhbCBtZXNzYWdlID0ganNvbi5vcHRTdHJpbmcoImJvZHkiLCAi0JfQtNGA0LDQstGB0YLQstGD0LnRgtC1ISDQktGLINC00L7Qu9C20L3RiyDRgdC60LDRh9Cw0YLRjCDQvtCx0L3QvtCy0LvQtdC90LjQtSwg0YfRgtC+0LHRiyDQv9GA0L7QtNC+0LvQttC40YLRjCDRgNCw0LHQvtGC0YMuIikKICAgICAgICAgICAgICAgICAgICB2YWwgYXNzZXRzID0ganNvbi5vcHRKU09OQXJyYXkoImFzc2V0cyIpCiAgICAgICAgICAgICAgICAgICAgdmFyIGFwa1VybDogU3RyaW5nPyA9IG51bGwKICAgICAgICAgICAgICAgICAgICBpZiAoYXNzZXRzICE9IG51bGwpIHsKICAgICAgICAgICAgICAgICAgICAgICAgZm9yIChpIGluIDAgdW50aWwgYXNzZXRzLmxlbmd0aCgpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWwgYSA9IGFzc2V0cy5nZXRKU09OT2JqZWN0KGkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiAoYS5vcHRTdHJpbmcoIm5hbWUiKS5lbmRzV2l0aCgiLmFwayIpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYXBrVXJsID0gYS5vcHRTdHJpbmcoImJyb3dzZXJfZG93bmxvYWRfdXJsIikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBicmVhawogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIGlmIChyZW1vdGVWZXJzaW9uID4gQnVpbGRDb25maWcuVkVSU0lPTl9DT0RFICYmIGFwa1VybCAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIHJ1bk9uVWlUaHJlYWQgeyBzaG93Rm9yY2VVcGRhdGVEaWFsb2cobWVzc2FnZSwgYXBrVXJsKSB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9IGNhdGNoIChfOiBFeGNlcHRpb24pIHt9CiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgZnVuIHNob3dGb3JjZVVwZGF0ZURpYWxvZyhtZXNzYWdlOiBTdHJpbmcsIGFwa1VybDogU3RyaW5nKSB7CiAgICAgICAgaWYgKHVwZGF0ZURpYWxvZz8uaXNTaG93aW5nID09IHRydWUpIHJldHVybgogICAgICAgIHVwZGF0ZURpYWxvZyA9IEFsZXJ0RGlhbG9nLkJ1aWxkZXIodGhpcykKICAgICAgICAgICAgLnNldFRpdGxlKCLQotGA0LXQsdGD0LXRgtGB0Y8g0L7QsdC90L7QstC70LXQvdC40LUiKQogICAgICAgICAgICAuc2V0TWVzc2FnZShtZXNzYWdlKQogICAgICAgICAgICAuc2V0Q2FuY2VsYWJsZShmYWxzZSkKICAgICAgICAgICAgLnNldFBvc2l0aXZlQnV0dG9uKCLQntCx0L3QvtCy0LjRgtGMIiwgbnVsbCkKICAgICAgICAgICAgLmNyZWF0ZSgpCiAgICAgICAgdXBkYXRlRGlhbG9nPy5zaG93KCkKICAgICAgICB1cGRhdGVEaWFsb2c/LmdldEJ1dHRvbihBbGVydERpYWxvZy5CVVRUT05fUE9TSVRJVkUpPy5zZXRPbkNsaWNrTGlzdGVuZXIgeyBidG4gLT4KICAgICAgICAgICAgaWYgKCFjYW5JbnN0YWxsUGFja2FnZXMoKSkgewogICAgICAgICAgICAgICAgcGVuZGluZ0Fwa1VybCA9IGFwa1VybAogICAgICAgICAgICAgICAgVG9hc3QubWFrZVRleHQodGhpcywgItCg0LDQt9GA0LXRiNC40YLQtSDRg9GB0YLQsNC90L7QstC60YMg0L7QsdC90L7QstC70LXQvdC40LkiLCBUb2FzdC5MRU5HVEhfTE9ORykuc2hvdygpCiAgICAgICAgICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IEJ1aWxkLlZFUlNJT05fQ09ERVMuTykgewogICAgICAgICAgICAgICAgICAgIHN0YXJ0QWN0aXZpdHkoSW50ZW50KFNldHRpbmdzLkFDVElPTl9NQU5BR0VfVU5LTk9XTl9BUFBfU09VUkNFUywgVXJpLnBhcnNlKCJwYWNrYWdlOiRwYWNrYWdlTmFtZSIpKSkKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIGJ0bi5pc0VuYWJsZWQgPSBmYWxzZQogICAgICAgICAgICAgICAgYnRuLnRleHQgPSAi0KHQutCw0YfQuNCy0LDQvdC40LUuLi4iCiAgICAgICAgICAgICAgICBzdGFydERvd25sb2FkKGFwa1VybCkKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIGZ1biBjYW5JbnN0YWxsUGFja2FnZXMoKSA9IGlmIChCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gQnVpbGQuVkVSU0lPTl9DT0RFUy5PKSBwYWNrYWdlTWFuYWdlci5jYW5SZXF1ZXN0UGFja2FnZUluc3RhbGxzKCkgZWxzZSB0cnVlCgogICAgcHJpdmF0ZSBmdW4gc3RhcnREb3dubG9hZChhcGtVcmw6IFN0cmluZykgewogICAgICAgIHZhbCBmaWxlID0gRmlsZShnZXRFeHRlcm5hbEZpbGVzRGlyKEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMpLCAidXBkYXRlLmFwayIpCiAgICAgICAgaWYgKGZpbGUuZXhpc3RzKCkpIGZpbGUuZGVsZXRlKCkKICAgICAgICB2YWwgcmVxID0gRG93bmxvYWRNYW5hZ2VyLlJlcXVlc3QoVXJpLnBhcnNlKGFwa1VybCkpCiAgICAgICAgICAgIC5zZXRUaXRsZSgi0J7QsdC90L7QstC70LXQvdC40LUg0JzQuNC90Lgt0J3QtdC50YDQvtGB0LXRgtC4IikKICAgICAgICAgICAgLnNldERlc3RpbmF0aW9uSW5FeHRlcm5hbEZpbGVzRGlyKHRoaXMsIEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMsICJ1cGRhdGUuYXBrIikKICAgICAgICBkb3dubG9hZElkID0gKGdldFN5c3RlbVNlcnZpY2UoQ29udGV4dC5ET1dOTE9BRF9TRVJWSUNFKSBhcyBEb3dubG9hZE1hbmFnZXIpLmVucXVldWUocmVxKQogICAgfQoKICAgIHByaXZhdGUgZnVuIGluc3RhbGxEb3dubG9hZGVkQXBrKCkgewogICAgICAgIHZhbCBmaWxlID0gRmlsZShnZXRFeHRlcm5hbEZpbGVzRGlyKEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMpLCAidXBkYXRlLmFwayIpCiAgICAgICAgaWYgKCFmaWxlLmV4aXN0cygpKSByZXR1cm4KICAgICAgICB2YWwgdXJpID0gRmlsZVByb3ZpZGVyLmdldFVyaUZvckZpbGUodGhpcywgIiRwYWNrYWdlTmFtZS5maWxlcHJvdmlkZXIiLCBmaWxlKQogICAgICAgIHN0YXJ0QWN0aXZpdHkoSW50ZW50KEludGVudC5BQ1RJT05fVklFVykuYXBwbHkgewogICAgICAgICAgICBzZXREYXRhQW5kVHlwZSh1cmksICJhcHBsaWNhdGlvbi92bmQuYW5kcm9pZC5wYWNrYWdlLWFyY2hpdmUiKQogICAgICAgICAgICBhZGRGbGFncyhJbnRlbnQuRkxBR19HUkFOVF9SRUFEX1VSSV9QRVJNSVNTSU9OIG9yIEludGVudC5GTEFHX0FDVElWSVRZX05FV19UQVNLICkKICAgICAgICB9KQogICAgfQoKICAgIG92ZXJyaWRlIGZ1biBvbkRlc3Ryb3koKSB7CiAgICAgICAgc3VwZXIub25EZXN0cm95KCkKICAgICAgICB1bnJlZ2lzdGVyUmVjZWl2ZXIoZG93bmxvYWRSZWNlaXZlcikKICAgIH0KfQo=' | base64 -d > client/app/src/main/java/com/miniai/app/MainActivity.kt
+          echo '...BASE64_АДМИН...' | base64 -d > admin/app/src/main/java/com/miniai/admin/MainActivity.kt
 
-          # Base64-код для MainActivity.kt (админ)
-          echo 'cGFja2FnZSBjb20ubWluaWFpLmFkbWluCgppbXBvcnQgYW5kcm9pZC5hcHAuQWxlcnREaWFsb2cKaW1wb3J0IGFuZHJvaWQuY29udGVudC5Db250ZXh0CmltcG9ydCBhbmRyb2lkLmdyYXBoaWNzLioKaW1wb3J0IGFuZHJvaWQubmV0LlVyaQppbXBvcnQgYW5kcm9pZC5vcy4qCmltcG9ydCBhbmRyb2lkLnZpZXcuR3Jhdml0eQppbXBvcnQgYW5kcm9pZC53aWRnZXQuKgppbXBvcnQgYW5kcm9pZHguYWN0aXZpdHkucmVzdWx0LmNvbnRyYWN0LkFjdGl2aXR5UmVzdWx0Q29udHJhY3RzCmltcG9ydCBhbmRyb2lkeC5hcHBjb21wYXQuYXBwLkFwcENvbXBhdEFjdGl2aXR5CmltcG9ydCBvcmcuanNvbi5KU09OT2JqZWN0CmltcG9ydCBqYXZhLmlvLkZpbGUKaW1wb3J0IGphdmEubmV0LioKaW1wb3J0IGtvdGxpbi5jb25jdXJyZW50LnRocmVhZAoKY2xhc3MgTWFpbkFjdGl2aXR5IDogQXBwQ29tcGF0QWN0aXZpdHkoKSB7CiAgICBwcml2YXRlIHZhbCBnaXRodWJSZXBvID0gImtvbnN0YW50aW51ZGFsb3YyMzQtY29tbWl0cy9NaW5pLWFpIgogICAgcHJpdmF0ZSB2YXIgc2VsZWN0ZWRVcmk6IFVyaT8gPSBudWxsCiAgICBwcml2YXRlIGxhdGVpbml0IHZhciBzdGF0dXNUZXh0OiBUZXh0VmlldwogICAgcHJpdmF0ZSBsYXRlaW5pdCB2YXIgc2VuZEJ0bjogQnV0dG9uCgogICAgcHJpdmF0ZSB2YWwgcGlja0FwayA9IHJlZ2lzdGVyRm9yQWN0aXZpdHlSZXN1bHQoQWN0aXZpdHlSZXN1bHRDb250cmFjdHMuT3BlbkRvY3VtZW50KCkpIHsgdXJpIC0+CiAgICAgICAgaWYgKHVyaSAhPSBudWxsKSB7CiAgICAgICAgICAgIHNlbGVjdGVkVXJpID0gdXJpCiAgICAgICAgICAgIHN0YXR1c1RleHQudGV4dCA9ICLQpNCw0LnQuyDQstGL0LHRgNCw0L0g4pyVIgogICAgICAgICAgICBzZW5kQnRuLmlzRW5hYmxlZCA9IHRydWUKICAgICAgICB9CiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIG9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZTogQnVuZGxlPykgewogICAgICAgIHN1cGVyLm9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZSkKICAgICAgICB2YWwgcm9vdCA9IExpbmVhckxheW91dCh0aGlzKS5hcHBseSB7CiAgICAgICAgICAgIG9yaWVudGF0aW9uID0gTGluZWFyTGF5b3V0LlZFUlRJQ0FMCiAgICAgICAgICAgIGdyYXZpdHkgPSBHcmF2aXR5LkNFTlRFUgogICAgICAgICAgICBzZXRCYWNrZ3JvdW5kQ29sb3IoQ29sb3IucGFyc2VDb2xvcigiIzBGMTExNyIpKQogICAgICAgICAgICBzZXRQYWRkaW5nKDY0LCA2NCwgNjQsIDY0KQogICAgICAgIH0KICAgICAgICBzdGF0dXNUZXh0ID0gVGV4dFZpZXcodGhpcykuYXBwbHkgewogICAgICAgICAgICB0ZXh0ID0gItCS0YvQsdC10YDQuNGC0LUgLmFwayDRhNCw0LnQuyIKICAgICAgICAgICAgc2V0VGV4dENvbG9yKENvbG9yLldISVRFKQogICAgICAgICAgICB0ZXh0U2l6ZSA9IDE2ZgogICAgICAgICAgICBncmF2aXR5ID0gR3Jhdml0eS5DRU5URVIKICAgICAgICAgICAgc2V0UGFkZGluZygwLCAwLCAwLCA0MCkKICAgICAgICB9CiAgICAgICAgdmFsIGZpbGVCdG4gPSBCdXR0b24odGhpcykuYXBwbHkgewogICAgICAgICAgICB0ZXh0ID0gItCk0LDQudC7IgogICAgICAgICAgICB0ZXh0U2l6ZSA9IDE4ZgogICAgICAgICAgICBzZXRUZXh0Q29sb3IoQ29sb3IuV0hJVEUpCiAgICAgICAgICAgIHNldEJhY2tncm91bmRDb2xvcigoQ29sb3IucGFyc2VDb2xvcigiIzIyMjgzNiIpKQogICAgICAgICAgICBzZXRPbkNsaWNrTGlzdGVuZXIgeyBwaWNrQXBranNvbi5sYXVuY2goYXJyYXlPZigiKi8qIikpIH0KICAgICAgICB9CiAgICAgICAgdmFsIHNwYWNlID0gVGV4dFZpZXcodGhpcykuYXBwbHkgeyBoZWlnaHQgPSAzMiB9CiAgICAgICAgc2VuZEJ0biA9IEJ1dHRvbih0aGlzKS5hcHBseSB7CiAgICAgICAgICAgIHRleHQgPSAi0J7RgtC/0YDQsNCy0LjRgtGMIgogICAgICAgICAgICB0ZXh0U2l6ZSA9IDE4ZgogICAgICAgICAgICBzZXRUZXh0Q29sb3IoQ29sb3IuV0hJVEUpCiAgICAgICAgICAgIHNldEJhY2tncm91bmRDb2xvcigoQ29sb3IucGFyc2VDb2xvcigiIzRGOENGRiIpKQogICAgICAgICAgICBpc0VuYWJsZWQgPSBmYWxzZQogICAgICAgICAgICBzZXRPbkNsaWNrTGlzdGVuZXIgewogICAgICAgICAgICAgICAgdmFsIHQgPSBnZXRTaGFyZWRQcmVmZXJlbmNlcygicCIsIENvbnRleHQuTU9ERV9QUklWQVRFKS5nZXRTdHJpbmcoInQiLCAiIikgP
+          # --- BUILD ---
+          cd client && gradle assembleRelease
+          cd ../admin && gradle assembleDebug
+          cd ..
+
+          echo "=== APK FILES ==="
+          find . -name "*.apk" -type f
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Two-APKs-v${{ github.run_number }}
+          path: |
+            client/app/build/outputs/apk/release/*.apk
+            admin/app/build/outputs/apk/debug/*.apk
